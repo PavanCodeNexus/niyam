@@ -1,0 +1,181 @@
+# AWS CloudFormation for Niyam infrastructure
+# EventBridge timer + Lambda workers + Secrets Manager
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Niyam - Government Rule Recap PWA Infrastructure
+
+Resources:
+  # EventBridge rule - runs every 5 minutes for notifier
+  NotifierSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: niyam-notifier-5min
+      ScheduleExpression: "rate(5 minutes)"
+      State: ENABLED
+      Targets:
+        - Arn: !GetAtt NotifierLambda.Arn
+          Id: NotifierTarget
+
+  NotifierLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref NotifierLambda
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt NotifierSchedule.Arn
+
+  # EventBridge rule - runs every 15 minutes for collectors
+  CollectorSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: niyam-collector-15min
+      ScheduleExpression: "rate(15 minutes)"
+      State: ENABLED
+      Targets:
+        - Arn: !GetAtt PIBCollectorLambda.Arn
+          Id: PIBTarget
+        - Arn: !GetAtt KarnatakaCollectorLambda.Arn
+          Id: KarnatakaTarget
+        - Arn: !GetAtt RSSCollectorLambda.Arn
+          Id: RSSTarget
+
+  # Lambda functions (placeholders - code uploaded separately)
+  PIBCollectorLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: niyam-collector-pib
+      Runtime: python3.11
+      Handler: collector_pib.main
+      Role: !GetAtt LambdaRole.Arn
+      Code:
+        S3Bucket: niyam-deploy-bucket
+        S3Key: workers.zip
+      Timeout: 60
+      Environment:
+        Variables:
+          SUPABASE_URL: !Ref SupabaseUrl
+          SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
+
+  KarnatakaCollectorLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: niyam-collector-karnataka
+      Runtime: python3.11
+      Handler: collector_karnataka.main
+      Role: !GetAtt LambdaRole.Arn
+      Code:
+        S3Bucket: niyam-deploy-bucket
+        S3Key: workers.zip
+      Timeout: 60
+      Environment:
+        Variables:
+          SUPABASE_URL: !Ref SupabaseUrl
+          SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
+
+  RSSCollectorLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: niyam-collector-rss
+      Runtime: python3.11
+      Handler: collector_rss.main
+      Role: !GetAtt LambdaRole.Arn
+      Code:
+        S3Bucket: niyam-deploy-bucket
+        S3Key: workers.zip
+      Timeout: 60
+      Environment:
+        Variables:
+          SUPABASE_URL: !Ref SupabaseUrl
+          SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
+
+  ClassifierLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: niyam-processor-classify
+      Runtime: python3.11
+      Handler: processor_classify.main
+      Role: !GetAtt LambdaRole.Arn
+      Code:
+        S3Bucket: niyam-deploy-bucket
+        S3Key: workers.zip
+      Timeout: 120
+      Environment:
+        Variables:
+          SUPABASE_URL: !Ref SupabaseUrl
+          SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
+          GROQ_API_KEY: !Ref GroqApiKey
+
+  SummarizerLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: niyam-processor-summarize
+      Runtime: python3.11
+      Handler: processor_summarize.main
+      Role: !GetAtt LambdaRole.Arn
+      Code:
+        S3Bucket: niyam-deploy-bucket
+        S3Key: workers.zip
+      Timeout: 120
+      Environment:
+        Variables:
+          SUPABASE_URL: !Ref SupabaseUrl
+          SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
+          GROQ_API_KEY: !Ref GroqApiKey
+
+  NotifierLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: niyam-notifier
+      Runtime: python3.11
+      Handler: notifier.main
+      Role: !GetAtt LambdaRole.Arn
+      Code:
+        S3Bucket: niyam-deploy-bucket
+        S3Key: workers.zip
+      Timeout: 60
+      Environment:
+        Variables:
+          SUPABASE_URL: !Ref SupabaseUrl
+          SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
+          VAPID_PRIVATE_KEY: !Ref VapidPrivateKey
+          VAPID_EMAIL: !Ref VapidEmail
+
+  LambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: niyam-lambda-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+
+  # Secrets Manager parameters
+  SupabaseUrl:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: https://your-project.supabase.co
+
+  SupabaseServiceKey:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: your-service-key
+
+  GroqApiKey:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: your-groq-key
+
+  VapidPrivateKey:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: your-vapid-private-key
+
+  VapidEmail:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: admin@niyam.in
+
+Outputs:
+  NotifierLambdaArn:
+    Value: !GetAtt NotifierLambda.Arn
+    Description: ARN of the notifier Lambda

@@ -1,0 +1,147 @@
+"""
+Pydantic schemas for API request/response validation.
+Matches API.md endpoint contracts.
+"""
+
+from pydantic import BaseModel, Field, field_validator
+from typing import List, Optional, Literal
+from datetime import time, date
+
+
+# --- Users ---
+
+class UserCreate(BaseModel):
+    language: Literal["en", "kn"] = "en"
+    interests: List[str] = Field(default_factory=list)
+    profile: Optional[Literal["rider", "student", "rural"]] = None
+    read_time: str  # HH:MM format
+
+    @field_validator("read_time")
+    @classmethod
+    def validate_read_time(cls, v):
+        try:
+            parts = v.split(":")
+            if len(parts) != 2:
+                raise ValueError("read_time must be HH:MM")
+            hour = int(parts[0])
+            minute = int(parts[1])
+            if not (0 <= hour <= 23 and 0 <= minute <= 59):
+                raise ValueError("read_time must be valid HH:MM")
+        except ValueError:
+            raise ValueError("read_time must be HH:MM")
+        return v
+
+    @field_validator("interests")
+    @classmethod
+    def validate_interests(cls, v):
+        valid = {"rules", "politics", "sports", "tech", "entertainment"}
+        for interest in v:
+            if interest not in valid:
+                raise ValueError(f"Invalid interest: {interest}")
+        return v
+
+
+class UserResponse(BaseModel):
+    id: str
+    language: str
+    profile: Optional[str]
+    read_time: str
+    created_at: str
+
+
+class UserUpdate(BaseModel):
+    language: Optional[Literal["en", "kn"]] = None
+    profile: Optional[Literal["rider", "student", "rural"]] = None
+    read_time: Optional[str] = None
+
+
+# --- Push Subscription ---
+
+class PushSubscription(BaseModel):
+    endpoint: str
+    keys: dict
+
+
+# --- Recaps ---
+
+class CardInRecap(BaseModel):
+    id: str
+    stage: str
+    headline: str
+    summary: str
+    affects_you: str
+    reason: Optional[str]
+    sources: List[dict]
+
+
+class RecapToday(BaseModel):
+    id: str
+    date: str
+    cards: List[CardInRecap]
+
+
+# --- Card Events ---
+
+class CardEvent(BaseModel):
+    event: Literal["opened", "completed"]
+
+
+# --- Cards ---
+
+class CardDetail(BaseModel):
+    id: str
+    interest: str
+    region: str
+    stage: str
+    affects: str
+    effective_date: Optional[date]
+    status: str
+    headline: str
+    summary: str
+    action: Optional[str]
+    language: str
+    sources: List[dict]
+    history: List[dict]
+
+
+# --- Report ---
+
+class CardReport(BaseModel):
+    reason: str
+
+
+# --- Admin ---
+
+class AdminCardAction(BaseModel):
+    action: Literal["approve", "reject", "edit"]
+    new_stage: Optional[
+        Literal["reported", "announced", "proposed", "passed", "notified", "in_force", "changed", "withdrawn"]
+    ] = None
+    headline: Optional[str] = None
+    summary: Optional[str] = None
+
+
+# --- Forward Check (Phase 2) ---
+
+class ForwardCheckRequest(BaseModel):
+    message: str
+
+
+class ForwardCheckResponse(BaseModel):
+    verdict: Literal["in_force", "proposed", "fake", "can't_verify"]
+    confidence: float
+    reason: str
+    sources: List[dict]
+
+
+# --- Errors ---
+
+class ErrorResponse(BaseModel):
+    error: dict
+
+
+# --- Token ---
+
+class TokenResponse(BaseModel):
+    token: str
+    user_id: str
