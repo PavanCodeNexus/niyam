@@ -3,17 +3,27 @@
 @tailwind utilities;
 
 :root {
-  --bg: #0b1030;
-  --glass: rgba(20, 26, 60, 0.62);
-  --glass-border: rgba(255, 255, 255, 0.18);
-  --text: #ffffff;
-  --text-soft: #c9cef0;
-  --accent: #ffc857;
+  /* Claude dark theme (21st.dev/@serafimcloud/themes/claude) + docs/UIUX.md glass rules. */
+  --bg: #262624;
+  --bg-deep: #1b1b19;
+  --surface: #30302e;
+  --line: #3e3e38;
+  --glass: rgba(27, 27, 25, 0.62);
+  --glass-border: rgba(250, 249, 245, 0.16);
+  --text: #faf9f5;
+  --text-soft: #c3c0b6;
+  --accent: #d97757;
+  --accent-soft: #f0a58c;
+  --accent-ink: #1b1b19;
+  --success: #9fcb9a;
+  --danger: #f2a28a;
+  --amber: #e7b36a;
 }
 
 @layer base {
   html {
-    background-color: #0b1030;
+    background-color: #262624;
+    color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -31,8 +41,8 @@
 
   body {
     margin: 0;
-    background-color: #0b1030;
-    color: #ffffff;
+    background-color: #262624;
+    color: #faf9f5;
     font-family: "Noto Sans", "Noto Sans Kannada", "Anek Kannada", "Nirmala UI", system-ui, sans-serif;
     font-size: 16px;
     line-height: 1.5;
@@ -88,46 +98,94 @@
   }
 
   :focus-visible {
-    outline: 2px solid #ffc857;
+    outline: 2px solid #faf9f5;
     outline-offset: 2px;
   }
 
   ::selection {
-    background: rgba(255, 200, 87, 0.35);
-    color: #ffffff;
+    background: rgba(217, 119, 87, 0.35);
+    color: #faf9f5;
   }
 }
 
 @layer components {
   /* UIUX.md glass style. Keep at most two blurred layers on screen; never nest .glass. */
   .glass {
-    background: rgba(20, 26, 60, 0.62);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(27, 27, 25, 0.62);
+    border: 1px solid rgba(250, 249, 245, 0.16);
     border-radius: 24px;
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     box-shadow:
-      0 24px 60px -28px rgba(0, 0, 0, 0.75),
-      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      0 24px 60px -28px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(250, 249, 245, 0.08);
+  }
+
+  /* Liquid Glass (components/ui/LiquidGlass.jsx): UIUX glass + Claude dark
+     theme tokens scoped to this surface (charcoal #262624, cream #FAF9F5,
+     coral #D97757). The distortion layer is its only backdrop blur. */
+  .lg-root {
+    --claude-bg: #262624;
+    --claude-muted: #1b1b19;
+    --claude-card-fg: #faf9f5;
+    --claude-primary: #d97757;
+    box-shadow:
+      0 28px 64px -28px rgba(12, 8, 6, 0.82),
+      0 6px 6px rgba(0, 0, 0, 0.22),
+      0 0 28px rgba(217, 119, 87, 0.12);
+  }
+
+  .lg-distort {
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .lg-tint {
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgba(217, 119, 87, 0.18), transparent 55%),
+      linear-gradient(150deg, rgba(38, 38, 36, 0.66), rgba(27, 27, 25, 0.66));
+    border: 1px solid rgba(250, 249, 245, 0.16);
+  }
+
+  .lg-specular {
+    box-shadow:
+      inset 2px 2px 1px 0 rgba(250, 249, 245, 0.32),
+      inset -1px -1px 1px 1px rgba(217, 119, 87, 0.28);
   }
 
   /* Non-blurred surface for secondary rows, inputs, chips, dialogs, buttons. */
   .surface {
-    background: rgba(23, 29, 68, 0.86);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(48, 48, 46, 0.86);
+    border: 1px solid rgba(250, 249, 245, 0.1);
   }
 
   .surface-soft {
-    background: rgba(11, 16, 48, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(27, 27, 25, 0.55);
+    border: 1px solid rgba(250, 249, 245, 0.1);
   }
 
-  /* One dark app background with soft interest-coloured glows. */
+  /* Spectrum theme: requested #f8f8ff -> #ffa500 -> #8a2be2 gradient (to right),
+     with the solid #8a2be2 fallback for old browsers. A warm-charcoal veil sits
+     above it so Claude cream/soft text stays at 4.5:1+ on the bright end while
+     the spectrum stays visible behind every screen. */
   .app-bg {
-    background:
-      radial-gradient(900px 560px at 88% -12%, rgba(43, 30, 122, 0.72), transparent 62%),
-      radial-gradient(760px 520px at -12% 108%, rgba(14, 94, 111, 0.58), transparent 62%),
-      #0b1030;
+    background-color: #8a2be2;
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(27, 27, 25, 0.86) 0%,
+        rgba(27, 27, 25, 0.78) 42%,
+        rgba(27, 27, 25, 0.86) 100%
+      ),
+      -webkit-linear-gradient(to right, #f8f8ff, #ffa500, #8a2be2);
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(27, 27, 25, 0.86) 0%,
+        rgba(27, 27, 25, 0.78) 42%,
+        rgba(27, 27, 25, 0.86) 100%
+      ),
+      linear-gradient(to right, #f8f8ff, #ffa500, #8a2be2);
   }
 
   .btn-primary {
@@ -138,15 +196,15 @@
     min-height: 48px;
     padding: 0.75rem 1.5rem;
     border-radius: 16px;
-    background: #ffc857;
-    color: #0b1030;
+    background: #d97757;
+    color: #1b1b19;
     font-weight: 700;
     line-height: 1.25;
     transition: transform 150ms ease, filter 150ms ease, opacity 150ms ease;
   }
 
   .btn-primary:hover {
-    filter: brightness(1.05);
+    filter: brightness(1.06);
   }
 
   .btn-primary:active {
@@ -166,16 +224,16 @@
     min-height: 48px;
     padding: 0.75rem 1.25rem;
     border-radius: 16px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: #ffffff;
+    background: rgba(250, 249, 245, 0.06);
+    border: 1px solid rgba(250, 249, 245, 0.16);
+    color: #faf9f5;
     font-weight: 600;
     line-height: 1.25;
     transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
   }
 
   .btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(250, 249, 245, 0.12);
   }
 
   .btn-secondary:active {
@@ -195,8 +253,8 @@
     min-height: 48px;
     padding: 0.75rem 1.25rem;
     border-radius: 16px;
-    background: #ffa3a3;
-    color: #0b1030;
+    background: #f28b82;
+    color: #1b1b19;
     font-weight: 700;
     line-height: 1.25;
     transition: transform 150ms ease, filter 150ms ease, opacity 150ms ease;
@@ -222,12 +280,12 @@
     min-height: 44px;
     min-width: 44px;
     border-radius: 999px;
-    color: #ffffff;
+    color: #faf9f5;
     transition: background 150ms ease;
   }
 
   .icon-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(250, 249, 245, 0.1);
   }
 
   .chip {
@@ -238,9 +296,9 @@
     min-height: 48px;
     padding: 0.65rem 1rem;
     border-radius: 16px;
-    background: rgba(23, 29, 68, 0.86);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: #ffffff;
+    background: rgba(48, 48, 46, 0.86);
+    border: 1px solid rgba(250, 249, 245, 0.14);
+    color: #faf9f5;
     font-weight: 600;
     line-height: 1.25;
     text-align: center;
@@ -248,14 +306,14 @@
   }
 
   .chip:hover {
-    background: rgba(35, 43, 92, 0.92);
+    background: rgba(62, 62, 56, 0.92);
   }
 
   .chip[aria-pressed="true"],
   .chip[aria-checked="true"] {
-    background: rgba(255, 200, 87, 0.16);
-    border-color: #ffc857;
-    color: #ffffff;
+    background: rgba(217, 119, 87, 0.18);
+    border-color: #d97757;
+    color: #faf9f5;
   }
 
   .field {
@@ -263,27 +321,42 @@
     min-height: 48px;
     padding: 0.75rem 1rem;
     border-radius: 16px;
-    background: rgba(11, 16, 48, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    color: #ffffff;
+    background: rgba(27, 27, 25, 0.65);
+    border: 1px solid rgba(250, 249, 245, 0.16);
+    color: #faf9f5;
     line-height: 1.4;
   }
 
   .field::placeholder {
-    color: rgba(201, 206, 240, 0.66);
+    color: rgba(195, 192, 182, 0.65);
   }
 
   .field:focus {
-    border-color: #ffc857;
+    border-color: #d97757;
     outline: none;
-    box-shadow: 0 0 0 2px rgba(255, 200, 87, 0.3);
+    box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.3);
   }
 
   .skeleton {
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.07) 25%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0.07) 75%);
+    background: linear-gradient(90deg, rgba(250, 249, 245, 0.07) 25%, rgba(250, 249, 245, 0.14) 50%, rgba(250, 249, 245, 0.07) 75%);
     background-size: 200% 100%;
     animation: shimmer 1.4s ease-in-out infinite;
     border-radius: 999px;
+  }
+}
+
+/* UIUX.md fallback: no backdrop-filter support (e.g. older phones). */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: #262624;
+  }
+
+  .lg-tint {
+    background: var(--claude-bg, #262624);
+  }
+
+  .lg-distort {
+    display: none;
   }
 }
 
@@ -319,5 +392,10 @@
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 150ms !important;
+  }
+
+  .liquid-glass-interactive:hover,
+  .liquid-glass-interactive:active {
+    transform: none;
   }
 }

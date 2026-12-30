@@ -1,10 +1,25 @@
 /* Niyam service worker: offline app shell, last-recap data cache, and Web Push. */
 
-const SHELL_CACHE = 'niyam-shell-v1';
-const ASSET_CACHE = 'niyam-assets-v1';
+const SHELL_CACHE = 'niyam-shell-v2';
+const ASSET_CACHE = 'niyam-assets-v2';
 const DATA_CACHE = 'niyam-data-v1';
 
-const PRECACHE_URLS = ['/index.html', '/manifest.json', '/icon-192.png', '/icon-512.png'];
+const STREAM_URLS = [
+  '/stream/rules.svg',
+  '/stream/politics.svg',
+  '/stream/sports.svg',
+  '/stream/tech.svg',
+  '/stream/entertainment.svg',
+  '/stream/milestone.svg',
+];
+
+const PRECACHE_URLS = [
+  '/index.html',
+  '/manifest.json',
+  '/icon-192.png',
+  '/icon-512.png',
+  ...STREAM_URLS,
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -62,7 +77,7 @@ async function networkFirstNavigation(request) {
     const cached = (await cache.match('/index.html')) || (await cache.match('/'));
     if (cached) return cached;
     return new Response(
-      '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0B1030"><title>Niyam — Offline</title></head><body style="margin:0;background:#0B1030;color:#fff;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px"><div><h1 style="font-size:24px">You are offline</h1><p style="color:#C9CEF0">Open Niyam once while online to save your recap here.</p></div></body></html>',
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#8a2be2"><title>Niyam — Offline</title></head><body style="margin:0;background-color:#8a2be2;background-image:linear-gradient(rgba(27,27,25,0.82),rgba(27,27,25,0.82)),linear-gradient(to right,#f8f8ff,#ffa500,#8a2be2);color:#FAF9F5;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px"><div><h1 style="font-size:24px">You are offline</h1><p style="color:#C3C0B6">Open Niyam once while online to save your recap here.</p></div></body></html>',
       { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
     );
   }
@@ -130,7 +145,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.startsWith('/assets/') || PRECACHE_URLS.includes(url.pathname)) {
+  if (
+    url.pathname.startsWith('/assets/') ||
+    url.pathname.startsWith('/stream/') ||
+    PRECACHE_URLS.includes(url.pathname)
+  ) {
     event.respondWith(staleWhileRevalidate(request));
   }
 });

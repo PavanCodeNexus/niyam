@@ -27,6 +27,7 @@ import { getCachedRecap, recapCacheKey, setCachedRecap } from '../lib/recapCache
 import { shareOrCopy } from '../lib/share';
 import { getLastRecap, saveLastRecap } from '../lib/storage';
 import GlassCard from './GlassCard';
+import LiquidGlass from './ui/LiquidGlass';
 import OfflineBanner from './OfflineBanner';
 import RuleTrack from './RuleTrack';
 import ShareFallback from './ShareFallback';
@@ -34,9 +35,9 @@ import StageBadge from './StageBadge';
 import { SkeletonCard } from './States';
 
 const AFFECTS_META = {
-  yes: { key: 'story_affects_yes', Icon: CheckCircle2, color: 'text-[#7EE2A8]' },
+  yes: { key: 'story_affects_yes', Icon: CheckCircle2, color: 'text-success' },
   no: { key: 'story_affects_no', Icon: XCircle, color: 'text-text-soft' },
-  maybe: { key: 'story_affects_maybe', Icon: HelpCircle, color: 'text-[#FFC857]' },
+  maybe: { key: 'story_affects_maybe', Icon: HelpCircle, color: 'text-accent-soft' },
 };
 
 const HOLD_MS = 350;
@@ -489,7 +490,7 @@ export default function Story() {
     return (
       <div className="app-bg flex min-h-[100dvh] items-center justify-center px-4 py-10">
         <GlassCard className="w-full max-w-md p-7 text-center" role="alert">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#FFA3A3]/15 text-[#FFA3A3]">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-danger/15 text-danger">
             <AlertTriangle className="h-7 w-7" aria-hidden="true" />
           </div>
           <h1 className="mt-4 font-display text-[20px] leading-snug text-white sm:text-[28px]">
@@ -513,7 +514,7 @@ export default function Story() {
     return (
       <div className="app-bg flex min-h-[100dvh] items-center justify-center px-4 py-10">
         <GlassCard className="w-full max-w-md p-7 text-center">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/10 text-[#FFC857]">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/10 text-accent">
             <Inbox className="h-7 w-7" aria-hidden="true" />
           </div>
           <h1 className="mt-4 font-display text-[28px] leading-tight text-white">{t('story_empty')}</h1>
@@ -557,7 +558,7 @@ export default function Story() {
                 key={card.id}
                 aria-hidden="true"
                 className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-                  i < index ? 'bg-white/90' : i === index ? 'bg-[#FFC857]' : 'bg-white/20'
+                  i < index ? 'bg-white/90' : i === index ? 'bg-accent' : 'bg-white/20'
                 }`}
               />
             ))}
@@ -595,7 +596,7 @@ export default function Story() {
                 onPointerLeave={onCardPointerLeave}
                 onContextMenu={(e) => e.preventDefault()}
               >
-                <GlassCard className="flex min-h-[400px] flex-col p-5 sm:p-6">
+                <LiquidGlass contentClassName="flex min-h-[400px] flex-col p-5 sm:p-6">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
                     <StageBadge stage={current.stage} />
                     <span className="text-sm font-medium text-text-soft">
@@ -683,19 +684,19 @@ export default function Story() {
                     <p
                       role="status"
                       aria-live="polite"
-                      className="mt-2 text-center text-sm text-[#7EE2A8]"
+                      className="mt-2 text-center text-sm text-success"
                     >
                       {shareMsg}
                     </p>
                   )}
                   <ShareFallback text={shareFallback} />
-                </GlassCard>
+                </LiquidGlass>
 
                 {paused && (
                   <div
                     role="status"
                     aria-live="polite"
-                    className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[24px] bg-[#0B1030]/85 px-6 text-center"
+                    className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[24px] bg-ink/85 px-6 text-center"
                   >
                     <span className="grid h-14 w-14 place-items-center rounded-full bg-white/10">
                       <Pause className="h-6 w-6 text-white" aria-hidden="true" />

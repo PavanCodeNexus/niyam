@@ -310,7 +310,7 @@ export default function Settings() {
 
   const renderError = (key) =>
     key ? (
-      <p role="alert" className="mt-2.5 flex items-start gap-1.5 text-sm text-[#FFA3A3]">
+      <p role="alert" className="mt-2.5 flex items-start gap-1.5 text-sm text-danger">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{t(key)}</span>
       </p>
@@ -318,7 +318,7 @@ export default function Settings() {
 
   const renderSaved = (on) =>
     on ? (
-      <span role="status" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#7EE2A8]">
+      <span role="status" className="inline-flex items-center gap-1.5 text-sm font-medium text-success">
         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
         {t('saved')}
       </span>
@@ -427,13 +427,13 @@ export default function Settings() {
                     >
                       <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                       <span>{t(`interest_${id}`)}</span>
-                      {selected && <Check className="h-4 w-4 shrink-0 text-[#FFC857]" aria-hidden="true" />}
+                      {selected && <Check className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />}
                     </button>
                   );
                 })}
               </div>
               {interests.length === 0 && (
-                <p role="alert" className="mt-2.5 text-sm text-[#FFA3A3]">
+                <p role="alert" className="mt-2.5 text-sm text-danger">
                   {t('onb_interests_hint')}
                 </p>
               )}
@@ -477,13 +477,13 @@ export default function Settings() {
                       disabled={profileSaving}
                       onClick={() => handleProfile(profileId)}
                       className={`surface flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-colors ${
-                        selected ? 'border-[#FFC857] bg-[#FFC857]/10' : 'hover:bg-white/10'
+                        selected ? 'border-accent bg-accent/10' : 'hover:bg-white/10'
                       }`}
                     >
                       <span
                         aria-hidden="true"
                         className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-                          selected ? 'bg-[#FFC857] text-[#0B1030]' : 'bg-white/10 text-white'
+                          selected ? 'bg-accent text-ink' : 'bg-white/10 text-white'
                         }`}
                       >
                         <Icon className="h-5 w-5" />
@@ -496,7 +496,7 @@ export default function Settings() {
                           {t(`profile_${profileId}_desc`)}
                         </span>
                       </span>
-                      {selected && <Check className="h-5 w-5 shrink-0 text-[#FFC857]" aria-hidden="true" />}
+                      {selected && <Check className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />}
                     </button>
                   );
                 })}
@@ -514,8 +514,8 @@ export default function Settings() {
               {pushStatus === null ? (
                 <div className="skeleton mt-3 h-12 w-full rounded-2xl" aria-hidden="true" />
               ) : pushOn ? (
-                <p className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[#7EE2A8]/30 bg-[#7EE2A8]/10 px-4 py-3.5 text-sm font-medium text-white">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#7EE2A8]" aria-hidden="true" />
+                <p className="mt-3 flex items-start gap-2.5 rounded-2xl border border-success/30 bg-success/10 px-4 py-3.5 text-sm font-medium text-white">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
                   <span>{t('settings_notifications_on')}</span>
                 </p>
               ) : (
@@ -567,7 +567,7 @@ export default function Settings() {
 
       {deleteOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#050818]/80 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget && !deleting) setDeleteOpen(false);
           }}
@@ -579,7 +579,7 @@ export default function Settings() {
             aria-describedby="delete-body"
             className="w-full max-w-sm p-6"
           >
-            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#FFA3A3]/15 text-[#FFA3A3]">
+            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-danger/15 text-danger">
               <Trash2 className="h-7 w-7" aria-hidden="true" />
             </div>
             <h2 id="delete-title" className="mt-4 text-center font-display text-[20px] leading-snug text-white">

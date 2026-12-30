@@ -24,7 +24,7 @@ export default function RuleTrack({ stage, className = '' }) {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-[8.333%] top-[5px] h-[2px] rounded-full bg-[#FFC857] transition-all duration-300"
+          className="pointer-events-none absolute left-[8.333%] top-[5px] h-[2px] rounded-full bg-accent transition-all duration-300"
           style={{ width: `${(currentIndex / (total - 1)) * 83.334}%` }}
         />
         <ol className="relative grid grid-cols-6">
@@ -37,9 +37,9 @@ export default function RuleTrack({ stage, className = '' }) {
                   aria-hidden="true"
                   className={`h-2.5 w-2.5 rounded-full ${
                     current
-                      ? 'scale-125 bg-[#FFC857] ring-4 ring-[#FFC857]/25'
+                      ? 'scale-125 bg-accent ring-4 ring-accent/25'
                       : done
-                        ? 'bg-[#FFC857]'
+                        ? 'bg-accent'
                         : 'bg-white/25'
                   }`}
                 />

@@ -113,7 +113,7 @@ export default function Onboarding() {
             <span
               key={idx}
               className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-                idx <= step ? 'bg-[#FFC857]' : 'bg-white/15'
+                idx <= step ? 'bg-accent' : 'bg-white/15'
               }`}
             />
           ))}
@@ -151,20 +151,20 @@ export default function Onboarding() {
                             aria-pressed={selected}
                             onClick={() => changeLanguage(opt.code)}
                             className={`surface flex min-h-[68px] w-full items-center gap-4 rounded-2xl px-4 py-3 text-left transition-colors ${
-                              selected ? 'border-[#FFC857] bg-[#FFC857]/10' : 'hover:bg-white/10'
+                              selected ? 'border-accent bg-accent/10' : 'hover:bg-white/10'
                             }`}
                           >
                             <span
                               aria-hidden="true"
                               className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl font-display text-xl font-bold ${
-                                selected ? 'bg-[#FFC857] text-[#0B1030]' : 'bg-white/10 text-white'
+                                selected ? 'bg-accent text-ink' : 'bg-white/10 text-white'
                               }`}
                             >
                               {opt.glyph}
                             </span>
                             <span className="flex-1 text-xl font-semibold text-white">{opt.label}</span>
                             {selected && (
-                              <Check className="h-5 w-5 shrink-0 text-[#FFC857]" aria-hidden="true" />
+                              <Check className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
                             )}
                           </button>
                         );
@@ -192,7 +192,7 @@ export default function Onboarding() {
                           >
                             <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                             <span>{t(`interest_${id}`)}</span>
-                            {selected && <Check className="h-4 w-4 shrink-0 text-[#FFC857]" aria-hidden="true" />}
+                            {selected && <Check className="h-4 w-4 shrink-0 text-accent-soft" aria-hidden="true" />}
                           </button>
                         );
                       })}
@@ -219,13 +219,13 @@ export default function Onboarding() {
                             aria-pressed={selected}
                             onClick={() => setProfile(profileId)}
                             className={`surface flex min-h-[68px] w-full items-center gap-3.5 rounded-2xl px-4 py-3 text-left transition-colors ${
-                              selected ? 'border-[#FFC857] bg-[#FFC857]/10' : 'hover:bg-white/10'
+                              selected ? 'border-accent bg-accent/10' : 'hover:bg-white/10'
                             }`}
                           >
                             <span
                               aria-hidden="true"
                               className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${
-                                selected ? 'bg-[#FFC857] text-[#0B1030]' : 'bg-white/10 text-white'
+                                selected ? 'bg-accent text-ink' : 'bg-white/10 text-white'
                               }`}
                             >
                               <Icon className="h-5 w-5" />
@@ -239,7 +239,7 @@ export default function Onboarding() {
                               </span>
                             </span>
                             {selected && (
-                              <Check className="h-5 w-5 shrink-0 text-[#FFC857]" aria-hidden="true" />
+                              <Check className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
                             )}
                           </button>
                         );
@@ -293,7 +293,7 @@ export default function Onboarding() {
               {error && (
                 <p
                   role="alert"
-                  className="mb-3 flex items-start gap-2 rounded-2xl border border-[#FFA3A3]/40 bg-[#FFA3A3]/10 px-3.5 py-2.5 text-sm text-[#FFD1D1]"
+                  className="mb-3 flex items-start gap-2 rounded-2xl border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-sm text-[#F2C0B4]"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{error}</span>

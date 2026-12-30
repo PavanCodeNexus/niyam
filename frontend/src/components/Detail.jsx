@@ -24,15 +24,16 @@ import { stageLabel } from '../lib/i18n';
 import { interestGradient, RULE_STAGES } from '../lib/interests';
 import { cacheCard, getCachedCard } from '../lib/storage';
 import GlassCard from './GlassCard';
+import LiquidGlass from './ui/LiquidGlass';
 import OfflineBanner from './OfflineBanner';
 import RuleTrack from './RuleTrack';
 import StageBadge from './StageBadge';
 import { SkeletonCard } from './States';
 
 const AFFECTS_META = {
-  yes: { key: 'story_affects_yes', Icon: CheckCircle2, color: 'text-[#7EE2A8]' },
+  yes: { key: 'story_affects_yes', Icon: CheckCircle2, color: 'text-success' },
   no: { key: 'story_affects_no', Icon: XCircle, color: 'text-text-soft' },
-  maybe: { key: 'story_affects_maybe', Icon: HelpCircle, color: 'text-[#FFC857]' },
+  maybe: { key: 'story_affects_maybe', Icon: HelpCircle, color: 'text-accent-soft' },
 };
 
 export default function Detail() {
@@ -172,7 +173,7 @@ export default function Detail() {
         <div className="mx-auto w-full max-w-md">
           {header}
           <GlassCard className="mt-6 p-7 text-center" role="alert">
-            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#FFA3A3]/15 text-[#FFA3A3]">
+            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-danger/15 text-danger">
               <AlertTriangle className="h-7 w-7" aria-hidden="true" />
             </div>
             <p className="mt-4 font-display text-[20px] leading-snug text-white">{t('detail_error')}</p>
@@ -211,7 +212,7 @@ export default function Detail() {
 
         <main className="mt-4">
           <div className="rounded-[24px]" style={{ background: interestGradient(card.interest) }}>
-            <GlassCard className="p-5 sm:p-6">
+            <LiquidGlass contentClassName="p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
                 <StageBadge stage={card.stage} />
                 <span className="text-sm font-medium text-text-soft">
@@ -236,7 +237,7 @@ export default function Detail() {
                   )}
                 </div>
               </div>
-            </GlassCard>
+            </LiquidGlass>
           </div>
 
           <GlassCard className="mt-4 p-5 sm:p-6">
@@ -246,7 +247,7 @@ export default function Detail() {
                   id="detail-action-heading"
                   className="flex items-center gap-2 font-display text-[20px] leading-snug text-white"
                 >
-                  <ListChecks className="h-5 w-5 shrink-0 text-[#FFC857]" aria-hidden="true" />
+                  <ListChecks className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
                   {t('detail_what_to_do')}
                 </h3>
                 <p className="mt-2.5 whitespace-pre-line text-base leading-relaxed text-white/90">
@@ -273,7 +274,7 @@ export default function Detail() {
                 )}
                 {card.effective_date && (
                   <p className="mt-3 flex items-center gap-2 text-sm text-text-soft">
-                    <CalendarDays className="h-4 w-4 shrink-0 text-[#FFC857]" aria-hidden="true" />
+                    <CalendarDays className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                     <span>
                       {t('detail_effective')}:{' '}
                       <strong className="font-semibold text-white">
@@ -317,7 +318,7 @@ export default function Detail() {
                             aria-label={`${t('detail_source_aria')}: ${label}`}
                             className="flex min-h-[48px] items-center gap-2.5 px-3.5 py-2.5 text-sm text-white underline-offset-2 hover:underline"
                           >
-                            <ExternalLink className="h-4 w-4 shrink-0 text-[#FFC857]" aria-hidden="true" />
+                            <ExternalLink className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                             <span className="min-w-0 flex-1 break-words leading-snug">{label}</span>
                           </a>
                         ) : (
@@ -378,9 +379,9 @@ export default function Detail() {
               {reported ? (
                 <div
                   role="status"
-                  className="flex items-start gap-2.5 rounded-2xl border border-[#7EE2A8]/30 bg-[#7EE2A8]/10 px-4 py-3.5 text-sm text-white"
+                  className="flex items-start gap-2.5 rounded-2xl border border-success/30 bg-success/10 px-4 py-3.5 text-sm text-white"
                 >
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#7EE2A8]" aria-hidden="true" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
                   <span>{t('detail_report_done')}</span>
                 </div>
               ) : (
@@ -419,7 +420,7 @@ export default function Detail() {
                         <p
                           id="detail-report-error"
                           role="alert"
-                          className="mt-2 flex items-center gap-1.5 text-sm text-[#FFA3A3]"
+                          className="mt-2 flex items-center gap-1.5 text-sm text-danger"
                         >
                           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                           {reportError}

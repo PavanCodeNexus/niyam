@@ -16,13 +16,25 @@ import {
 import { useApp } from '../App';
 import { api } from '../lib/api';
 import { formatDate, normalizeReadTime, todayIST } from '../lib/dates';
-import { interestGradient } from '../lib/interests';
 import { getPushStatus } from '../lib/push';
 import { getLastRecap, saveLastRecap } from '../lib/storage';
 import Brand from './Brand';
 import GlassCard from './GlassCard';
+import ImageStreamHero from './ui/ImageStreamHero';
+import LiquidGlass from './ui/LiquidGlass';
 import OfflineBanner from './OfflineBanner';
 import { SkeletonCard } from './States';
+
+// Local Claude-toned tiles for the Image Stream Hero corridor (offline-cached,
+// no remote photos). They mirror the recap interests plus the completion card.
+const STREAM_IMAGES = [
+  { src: '/stream/rules.svg' },
+  { src: '/stream/politics.svg' },
+  { src: '/stream/sports.svg' },
+  { src: '/stream/tech.svg' },
+  { src: '/stream/entertainment.svg' },
+  { src: '/stream/milestone.svg' },
+];
 
 export default function Home() {
   const { user, t, language, online } = useApp();
@@ -167,7 +179,7 @@ export default function Home() {
             </div>
           ) : error ? (
             <GlassCard className="p-7 text-center" role="alert">
-              <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#FFA3A3]/15 text-[#FFA3A3]">
+              <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-danger/15 text-danger">
                 <AlertTriangle className="h-7 w-7" aria-hidden="true" />
               </div>
               <h1 className="mt-4 font-display text-[20px] leading-snug text-white sm:text-[28px]">
@@ -184,41 +196,53 @@ export default function Home() {
                 {t('home_title')} · {dateLabel}
               </p>
 
-              <div className="rounded-[24px]" style={{ background: interestGradient(cards[0]?.interest) }}>
-                <GlassCard className="p-6">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold leading-none text-[#FFC857]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#FFC857]" aria-hidden="true" />
-                      {t('home_title')}
-                    </span>
-                    {completed && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7EE2A8]/15 px-3 py-1.5 text-xs font-bold leading-none text-[#7EE2A8]">
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('end_title')}
+              <ImageStreamHero
+                images={STREAM_IMAGES}
+                cards={8}
+                speed={24}
+                axis={32}
+                className="rounded-[32px] border border-white/10 bg-ink shadow-[0_28px_64px_-32px_rgba(0,0,0,0.8)]"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ink/25 via-ink/30 to-ink/75"
+                />
+                <div className="relative z-10 px-4 pb-4 pt-16 sm:px-5 sm:pb-5 sm:pt-20">
+                  <LiquidGlass contentClassName="p-6">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold leading-none text-accent-soft">
+                        <span className="h-1.5 w-1.5 rounded-full bg-accent-soft" aria-hidden="true" />
+                        {t('home_title')}
                       </span>
-                    )}
-                  </div>
+                      {completed && (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-3 py-1.5 text-xs font-bold leading-none text-success">
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t('end_title')}
+                        </span>
+                      )}
+                    </div>
 
-                  <h1 className="mt-4 font-display text-[28px] leading-tight text-white">
-                    {completed ? t('end_title') : t('home_ready_title')}
-                  </h1>
-                  <p className="mt-2 text-base text-text-soft">
-                    {t('home_cards_count', { count: cards.length })}
-                  </p>
+                    <h1 className="mt-4 font-display text-[28px] leading-tight text-white">
+                      {completed ? t('end_title') : t('home_ready_title')}
+                    </h1>
+                    <p className="mt-2 text-base text-text-soft">
+                      {t('home_cards_count', { count: cards.length })}
+                    </p>
 
-                  <Link to={playTo} className="btn-primary mt-6 min-h-[56px] w-full text-lg">
-                    {completed ? (
-                      <RefreshCw className="h-5 w-5" aria-hidden="true" />
-                    ) : (
-                      <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-                    )}
-                    <span>{completed ? t('home_play_again') : t('home_play')}</span>
-                  </Link>
-                </GlassCard>
-              </div>
+                    <Link to={playTo} className="btn-primary mt-6 min-h-[56px] w-full text-lg">
+                      {completed ? (
+                        <RefreshCw className="h-5 w-5" aria-hidden="true" />
+                      ) : (
+                        <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+                      )}
+                      <span>{completed ? t('home_play_again') : t('home_play')}</span>
+                    </Link>
+                  </LiquidGlass>
+                </div>
+              </ImageStreamHero>
 
               <div className="surface mt-4 flex items-center gap-3 rounded-2xl py-2 pl-4 pr-2">
-                <Clock3 className="h-5 w-5 shrink-0 text-[#FFC857]" aria-hidden="true" />
+                <Clock3 className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs leading-tight text-text-soft">{t('home_reading_time')}</p>
                   <p className="text-base font-bold leading-snug text-white">{readingTime} IST</p>
@@ -250,7 +274,7 @@ export default function Home() {
                             >
                               <span
                                 aria-hidden="true"
-                                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-[#FFC857]"
+                                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-accent"
                               >
                                 <CalendarDays className="h-5 w-5" />
                               </span>
@@ -261,7 +285,7 @@ export default function Home() {
                                 <span className="mt-0.5 flex items-center gap-1.5 text-sm text-text-soft">
                                   {item.completed_at && (
                                     <CheckCircle2
-                                      className="h-3.5 w-3.5 text-[#7EE2A8]"
+                                      className="h-3.5 w-3.5 text-success"
                                       aria-hidden="true"
                                     />
                                   )}
@@ -283,8 +307,8 @@ export default function Home() {
               <p className="mb-3 text-sm font-medium text-text-soft">
                 {t('home_title')} · {dateLabel}
               </p>
-              <GlassCard className="p-6 text-center">
-                <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/10 text-[#FFC857]">
+              <LiquidGlass contentClassName="p-6 text-center">
+                <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/10 text-accent">
                   <Inbox className="h-7 w-7" aria-hidden="true" />
                 </div>
                 <h1 className="mt-4 font-display text-[28px] leading-tight text-white">
@@ -293,7 +317,7 @@ export default function Home() {
                 <p className="mt-2 text-base text-text-soft">{t('home_no_news_sub')}</p>
 
                 <div className="surface-soft mt-6 flex items-center gap-3 rounded-2xl py-2 pl-4 pr-2 text-left">
-                  <Clock3 className="h-5 w-5 shrink-0 text-[#FFC857]" aria-hidden="true" />
+                  <Clock3 className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs leading-tight text-text-soft">{t('home_reading_time')}</p>
                     <p className="text-base font-bold leading-snug text-white">{readingTime} IST</p>
@@ -304,20 +328,20 @@ export default function Home() {
                 </div>
 
                 {!pushReady && (
-                  <div className="mt-4 flex items-start gap-3 rounded-2xl border border-[#FFC857]/30 bg-[#FFC857]/10 px-4 py-3 text-left">
-                    <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-[#FFC857]" aria-hidden="true" />
+                  <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber/30 bg-amber/10 px-4 py-3 text-left">
+                    <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-amber" aria-hidden="true" />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm leading-relaxed text-white">{t('notifications_off_hint')}</p>
                       <Link
                         to="/settings#notifications"
-                        className="mt-1 inline-flex min-h-[44px] items-center text-sm font-bold text-[#FFC857] underline-offset-4 hover:underline"
+                        className="mt-1 inline-flex min-h-[44px] items-center text-sm font-bold text-amber underline-offset-4 hover:underline"
                       >
                         {t('settings')}
                       </Link>
                     </div>
                   </div>
                 )}
-              </GlassCard>
+              </LiquidGlass>
 
               {!showingCached && pastRecaps.length > 0 ? (
                 <section className="mt-8" aria-labelledby="past-recaps-heading">
@@ -341,7 +365,7 @@ export default function Home() {
                             >
                               <span
                                 aria-hidden="true"
-                                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-[#FFC857]"
+                                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-accent"
                               >
                                 <CalendarDays className="h-5 w-5" />
                               </span>
