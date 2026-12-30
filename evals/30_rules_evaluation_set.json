@@ -361,8 +361,8 @@
       "affects_you": "maybe",
       "reason": "Cannot verify - no official source confirms",
       "source": null
-    ]
-  },
+    }
+  ],
   "expected_results": {
     "classification_accuracy": ">= 90%",
     "summarization_quality": "human review required",

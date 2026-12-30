@@ -57,7 +57,13 @@ Respond with JSON ONLY. No extra text.
 
 Rules:
 - Use EXACTLY the lowercase values listed above. Never invent other values.
-- Choose "rules" for government rules, laws, notifications, schemes, regulations and penalties.
+- Region: "karnataka" if the item concerns Karnataka state/government; otherwise "central".
+- Interest: choose the best fit —
+  * "rules": laws, regulations, notifications, schemes, penalties, traffic/road rules
+  * "politics": government policies, budgets, elections, ministries, political appointments
+  * "sports": sports policy, stadiums, tournaments, sports scholarships, cricket
+  * "tech": IT parks, startups, technology policy, digital literacy, EV subsidies
+  * "entertainment": film industry, cinema, entertainment tax, shooting permissions
 - Never invent dates, fines, or reference numbers. Leave empty if unsure.
 - If unsure about stage, answer "reported".
 - Politics reported neutrally, no opinions.
