@@ -1,8 +1,9 @@
 import React from 'react';
 
-export default function GlassCard({ children, className = '' }) {
+// The only blurred surface primitive. Do not place a GlassCard inside another GlassCard.
+export default function GlassCard({ children, className = '', ...rest }) {
   return (
-    <div className={`glass rounded-2xl p-6 border border-glass-border backdrop-blur-sm shadow-lg ${className}`}>
+    <div className={`glass ${className}`} {...rest}>
       {children}
     </div>
   );

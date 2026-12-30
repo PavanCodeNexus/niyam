@@ -1,0 +1,323 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0b1030;
+  --glass: rgba(20, 26, 60, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.18);
+  --text: #ffffff;
+  --text-soft: #c9cef0;
+  --accent: #ffc857;
+}
+
+@layer base {
+  html {
+    background-color: #0b1030;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  html,
+  body {
+    /* Swipe-down on Story closes the card instead of triggering pull-to-refresh. */
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    margin: 0;
+    background-color: #0b1030;
+    color: #ffffff;
+    font-family: "Noto Sans", "Noto Sans Kannada", "Anek Kannada", "Nirmala UI", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  /* Kannada gets extra line-height (UIUX.md) so matras never clip and cards can grow. */
+  html[lang="kn"] body {
+    line-height: 1.6;
+  }
+
+  /* Tailwind's tight/snug leading must not squeeze Kannada matras. */
+  html[lang="kn"] .leading-none {
+    line-height: 1 !important;
+  }
+
+  html[lang="kn"] .leading-tight,
+  html[lang="kn"] .leading-snug {
+    line-height: 1.6;
+  }
+
+  html[lang="kn"] .text-xs,
+  html[lang="kn"] .text-sm,
+  html[lang="kn"] .text-base,
+  html[lang="kn"] .text-lg,
+  html[lang="kn"] .text-xl,
+  html[lang="kn"] .text-2xl {
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: "Anek Latin", "Anek Kannada", "Noto Sans Kannada", "Nirmala UI", system-ui, sans-serif;
+    font-weight: 700;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid #ffc857;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgba(255, 200, 87, 0.35);
+    color: #ffffff;
+  }
+}
+
+@layer components {
+  /* UIUX.md glass style. Keep at most two blurred layers on screen; never nest .glass. */
+  .glass {
+    background: rgba(20, 26, 60, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 24px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow:
+      0 24px 60px -28px rgba(0, 0, 0, 0.75),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  /* Non-blurred surface for secondary rows, inputs, chips, dialogs, buttons. */
+  .surface {
+    background: rgba(23, 29, 68, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .surface-soft {
+    background: rgba(11, 16, 48, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* One dark app background with soft interest-coloured glows. */
+  .app-bg {
+    background:
+      radial-gradient(900px 560px at 88% -12%, rgba(43, 30, 122, 0.72), transparent 62%),
+      radial-gradient(760px 520px at -12% 108%, rgba(14, 94, 111, 0.58), transparent 62%),
+      #0b1030;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.75rem 1.5rem;
+    border-radius: 16px;
+    background: #ffc857;
+    color: #0b1030;
+    font-weight: 700;
+    line-height: 1.25;
+    transition: transform 150ms ease, filter 150ms ease, opacity 150ms ease;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.05);
+  }
+
+  .btn-primary:active {
+    transform: scale(0.985);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.75rem 1.25rem;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font-weight: 600;
+    line-height: 1.25;
+    transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .btn-secondary:active {
+    transform: scale(0.985);
+  }
+
+  .btn-secondary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.75rem 1.25rem;
+    border-radius: 16px;
+    background: #ffa3a3;
+    color: #0b1030;
+    font-weight: 700;
+    line-height: 1.25;
+    transition: transform 150ms ease, filter 150ms ease, opacity 150ms ease;
+  }
+
+  .btn-danger:hover {
+    filter: brightness(1.05);
+  }
+
+  .btn-danger:active {
+    transform: scale(0.985);
+  }
+
+  .btn-danger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    border-radius: 999px;
+    color: #ffffff;
+    transition: background 150ms ease;
+  }
+
+  .icon-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.65rem 1rem;
+    border-radius: 16px;
+    background: rgba(23, 29, 68, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+
+  .chip:hover {
+    background: rgba(35, 43, 92, 0.92);
+  }
+
+  .chip[aria-pressed="true"],
+  .chip[aria-checked="true"] {
+    background: rgba(255, 200, 87, 0.16);
+    border-color: #ffc857;
+    color: #ffffff;
+  }
+
+  .field {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.75rem 1rem;
+    border-radius: 16px;
+    background: rgba(11, 16, 48, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    line-height: 1.4;
+  }
+
+  .field::placeholder {
+    color: rgba(201, 206, 240, 0.66);
+  }
+
+  .field:focus {
+    border-color: #ffc857;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(255, 200, 87, 0.3);
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.07) 25%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0.07) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+    border-radius: 999px;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 0.9s ease-in-out infinite;
+}
+
+/* UIUX.md: respect "reduce motion" — simple fades, no sliding. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 150ms !important;
+  }
+}

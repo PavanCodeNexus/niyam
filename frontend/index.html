@@ -2,19 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Niyam — Today's rule recap</title>
+    <meta
+      name="description"
+      content="Niyam: the rules that affect you, in 60 seconds. Daily recaps of Central and Karnataka government rules in English and Kannada."
+    />
     <meta name="theme-color" content="#0B1030" />
-    <meta name="description" content="Niyam - Government rule recap PWA" />
+    <meta name="color-scheme" content="dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Niyam" />
+
     <link rel="manifest" href="/manifest.json" />
-    <title>Niyam - Rule Recap</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anek+Kannada:wght@400;500;600;700&family=Anek+Latin:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <div style="padding: 24px; color: #ffffff; background: #0b1030; min-height: 100vh; font-family: sans-serif">
+        <h1>Niyam</h1>
+        <p>Niyam needs JavaScript to show your daily recap. Please enable JavaScript and reload.</p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

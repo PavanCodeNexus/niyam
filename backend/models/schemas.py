@@ -47,12 +47,28 @@ class UserResponse(BaseModel):
     profile: Optional[str]
     read_time: str
     created_at: str
+    interests: List[str] = Field(default_factory=list)
 
 
 class UserUpdate(BaseModel):
     language: Optional[Literal["en", "kn"]] = None
     profile: Optional[Literal["rider", "student", "rural"]] = None
     read_time: Optional[str] = None
+    interests: Optional[List[str]] = None
+
+    @field_validator("interests")
+    @classmethod
+    def validate_interests(cls, v):
+        if v is None:
+            return v
+        valid = {"rules", "politics", "sports", "tech", "entertainment"}
+        seen = []
+        for interest in v:
+            if interest not in valid:
+                raise ValueError(f"Invalid interest: {interest}")
+            if interest not in seen:
+                seen.append(interest)
+        return seen
 
 
 # --- Push Subscription ---
@@ -66,6 +82,8 @@ class PushSubscription(BaseModel):
 
 class CardInRecap(BaseModel):
     id: str
+    interest: str = "rules"
+    region: str = "central"
     stage: str
     headline: str
     summary: str
@@ -78,6 +96,14 @@ class RecapToday(BaseModel):
     id: str
     date: str
     cards: List[CardInRecap]
+
+
+class RecapSummary(BaseModel):
+    id: str
+    date: str
+    card_count: int
+    opened_at: Optional[str] = None
+    completed_at: Optional[str] = None
 
 
 # --- Card Events ---
@@ -102,6 +128,7 @@ class CardDetail(BaseModel):
     language: str
     sources: List[dict]
     history: List[dict]
+    reason: Optional[str] = None
 
 
 # --- Report ---

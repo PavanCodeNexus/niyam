@@ -11,6 +11,12 @@ from services.supabase_client import get_supabase_admin
 
 router = APIRouter(prefix="/api/v1", tags=["cards"])
 
+CARD_DETAIL_EMBED = (
+    "*, card_text(*), "
+    "card_sources(item_id, items(id, url, title, affects_you_reason, affected_profiles)), "
+    "card_history(*)"
+)
+
 
 def verify_token(authorization: Optional[str] = Header(None)) -> str:
     if not authorization or not authorization.startswith("Bearer "):
@@ -31,45 +37,67 @@ def first_row(result):
     return result.data[0] if result.data else None
 
 
+def _text_for(card: dict, language: str):
+    texts = card.get("card_text") or []
+    chosen = next((t for t in texts if t.get("language") == language), None)
+    if chosen is None:
+        chosen = next((t for t in texts if t.get("language") == "en"), None)
+    return chosen
+
+
 @router.get("/cards/{card_id}", response_model=CardDetail)
 async def get_card(card_id: str, user_id: str = Depends(verify_token)):
-    """Return card, sources and history."""
+    """Return card, sources and history (two embedded queries total)."""
     supabase = get_supabase_admin()
 
     card = first_row(
-        supabase.table("cards").select("*").eq("id", card_id).limit(1).execute()
+        supabase.table("cards").select(CARD_DETAIL_EMBED)
+        .eq("id", card_id).limit(1).execute()
     )
     if not card:
         raise HTTPException(status_code=404, detail="Card not found")
 
-    # Use user's language, fall back to English
-    user_row = first_row(supabase.table("users").select("language").eq("id", user_id).limit(1).execute())
-    language = (user_row or {}).get("language", "en")
-    text = first_row(
-        supabase.table("card_text").select("*").eq("card_id", card_id).eq("language", language).limit(1).execute()
-    ) or first_row(
-        supabase.table("card_text").select("*").eq("card_id", card_id).eq("language", "en").limit(1).execute()
-    )
+    # User's language + profile answer "does it affect me?" for this person.
+    user_row = first_row(
+        supabase.table("users").select("language, profile").eq("id", user_id).limit(1).execute()
+    ) or {}
+    language = user_row.get("language", "en")
+    user_profile = user_row.get("profile")
+    text = _text_for(card, language)
 
-    # Get sources
-    sources_rel = supabase.table("card_sources").select("item_id").eq("card_id", card_id).execute()
     sources = []
-    for src in sources_rel.data or []:
-        item = first_row(
-            supabase.table("items").select("url, title").eq("id", src["item_id"]).limit(1).execute()
-        )
-        if item:
-            sources.append({"name": item.get("title", "Source"), "url": item.get("url", "")})
+    reason = None
+    affected_profiles = set()
+    for rel in card.get("card_sources") or []:
+        item = rel.get("items") or {}
+        if not item:
+            continue
+        sources.append({"name": item.get("title") or "Source", "url": item.get("url") or ""})
+        if reason is None and item.get("affects_you_reason"):
+            reason = item["affects_you_reason"]
+        affected_profiles.update(item.get("affected_profiles") or [])
 
-    # Get history
-    history = supabase.table("card_history").select("*").eq("card_id", card_id).order("changed_at", desc=True).execute()
+    profiles = set(affected_profiles)
+    if profiles:
+        if user_profile and user_profile in profiles:
+            affects = "yes"
+        else:
+            affects = "no" if user_profile else "maybe"
+    else:
+        affects = card.get("affects", "maybe")
+
+    history = sorted(
+        card.get("card_history") or [],
+        key=lambda row: row.get("changed_at") or "",
+        reverse=True,
+    )
 
     return {
         "id": card["id"],
         "interest": card["interest"],
         "region": card["region"],
         "stage": card["stage"],
-        "affects": card.get("affects", "maybe"),
+        "affects": affects,
         "effective_date": card.get("effective_date"),
         "status": card["status"],
         "headline": text["headline"] if text else "",
@@ -77,7 +105,8 @@ async def get_card(card_id: str, user_id: str = Depends(verify_token)):
         "action": text.get("action") if text else None,
         "language": text["language"] if text else "en",
         "sources": sources,
-        "history": history.data or [],
+        "history": history,
+        "reason": reason,
     }
 
 

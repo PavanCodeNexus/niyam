@@ -1,39 +1,146 @@
-import React, { useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { LanguageContext } from '../App';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { CheckCircle2, Flame, Home as HomeIcon, RotateCcw, Share2 } from 'lucide-react';
+
+import { useApp } from '../App';
+import { api } from '../lib/api';
+import { computeStreak, todayIST } from '../lib/dates';
+import { shareOrCopy } from '../lib/share';
+import GlassCard from './GlassCard';
+import ShareFallback from './ShareFallback';
 
 export default function EndScreen() {
-  const { language } = useContext(LanguageContext);
-  const navigate = useNavigate();
+  const { user, t } = useApp();
+  const location = useLocation();
+  const completedDate = location.state?.date || null;
+  const completedRecapId = location.state?.recapId || null;
+  const token = user?.token;
 
-  const t = (en, kn) => (language === 'kn' ? kn : en);
+  const [streak, setStreak] = useState(null);
+  const [shareMsg, setShareMsg] = useState('');
+  const [shareFallback, setShareFallback] = useState('');
+  const shareTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      clearTimeout(shareTimerRef.current);
+    },
+    []
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!token) {
+      setStreak(completedDate ? 1 : 0);
+      return undefined;
+    }
+    api
+      .listRecaps(token, 30)
+      .then((recaps) => {
+        if (cancelled) return;
+        const activeDates = (recaps || [])
+          .filter(
+            (item) =>
+              Boolean(item.completed_at) ||
+              (completedDate && item.date === completedDate) ||
+              (completedRecapId && item.id === completedRecapId)
+          )
+          .map((item) => item.date);
+        // The completion event may still be in flight; count today optimistically.
+        if (completedDate) activeDates.push(completedDate);
+        setStreak(computeStreak(activeDates, todayIST()));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setStreak(completedDate ? 1 : 0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, completedDate, completedRecapId]);
+
+  const handleShare = async () => {
+    const shareText = t('end_share_text');
+    const result = await shareOrCopy({ title: 'Niyam', text: shareText });
+    clearTimeout(shareTimerRef.current);
+    if (result === 'copied') {
+      setShareFallback('');
+      setShareMsg(t('end_copied'));
+      shareTimerRef.current = setTimeout(() => setShareMsg(''), 2500);
+    } else if (result === 'failed') {
+      // No native share sheet and no clipboard access: keep the text selectable.
+      setShareMsg('');
+      setShareFallback(shareText);
+    }
+  };
+
+  const storyLink = completedDate ? `/story?date=${encodeURIComponent(completedDate)}` : '/story';
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#2B1E7A] to-[#0E5E6F] p-4 flex flex-col items-center justify-center text-center">
-      <div className="glass rounded-3xl p-10 max-w-md">
-        <div className="text-6xl mb-6">✅</div>
-        <h1 className="text-3xl font-bold mb-4">{t("You're updated", 'ನೀವು ಅಪ್‌ಡೇಟ್')}</h1>
-        <p className="text-text-soft mb-8">{t('You caught up on today\'s rule changes.', 'ನೀವು ಇಂದಿನ ನಿಯಮ ಬದಲಾವಣೆಗಳನ್ನು ಅರेखಿಸಿದೀರு.')}</p>
-
-        <div className="mb-8 p-4 bg-white/10 rounded-xl border border-white/10">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-text-soft text-sm">{t('Streak', 'ಶ್ರೇಣಿ')}</span>
-            <span className="text-[#FFC857] text-2xl font-bold">3</span>
+    <div className="app-bg flex min-h-[100dvh] items-center justify-center px-4 py-8">
+      <div className="w-full max-w-md">
+        <GlassCard className="p-7 text-center">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#7EE2A8]/15 text-[#7EE2A8]">
+            <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
           </div>
-          <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
-            <div className="bg-[#FFC857] h-full rounded-full w-[60%]" />
-          </div>
-        </div>
 
-        <div className="space-y-3">
-          <button onClick={() => navigate('/home')} className="glass rounded-xl px-8 py-3 border border-accent text-[#FFC857] font-bold hover:bg-white/10 w-full">
-            {t('View recap again', 'ರécuಪ್ ಮತ್ತೊಮ್ಮೆ ನೋಡಿ')}
-          </button>
-          <button onClick={() => navigate('/settings')} className="glass rounded-xl px-8 py-3 text-white font-bold hover:bg-white/10 w-full">
-            {t('Settings', 'ಸettaingar') + 's'}
-          </button>
-          <button className="text-xs text-text-soft mt-4 hover:text-white">{t('Share this recap', 'ಈ ರécuಪ್ ಅನ್ನು ಹಂಚಿಕೊಳ್ಳಿ')}</button>
-        </div>
+          <h1 className="mt-5 font-display text-[28px] leading-tight text-white sm:text-[40px]">
+            {t('end_title')}
+          </h1>
+          <p className="mt-2 text-base text-text-soft">{t('end_sub')}</p>
+
+          <div className="surface-soft mt-6 rounded-2xl px-4 py-4">
+            {streak === null ? (
+              <div role="status" aria-label={t('loading')}>
+                <div className="skeleton mx-auto h-8 w-28" />
+                <div className="skeleton mx-auto mt-2.5 h-4 w-24" />
+              </div>
+            ) : streak > 0 ? (
+              <>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Flame className="h-7 w-7 shrink-0 text-[#FFC857]" aria-hidden="true" />
+                  <span className="font-display text-[28px] leading-tight text-white">
+                    {streak === 1 ? t('end_streak_day') : t('end_streak_days', { count: streak })}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-sm text-text-soft">{t('end_streak')}</p>
+              </>
+            ) : (
+              <p className="flex items-center justify-center gap-2 text-base font-bold text-white">
+                <Flame className="h-5 w-5 text-[#FFC857]" aria-hidden="true" />
+                {t('end_streak_none')}
+              </p>
+            )}
+          </div>
+
+          <div className="mt-6">
+            <button type="button" onClick={handleShare} className="btn-primary min-h-[52px] w-full">
+              <Share2 className="h-5 w-5" aria-hidden="true" />
+              <span>{t('end_share')}</span>
+            </button>
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-2 min-h-[20px] text-sm text-[#7EE2A8]"
+            >
+              {shareMsg}
+            </p>
+            <ShareFallback text={shareFallback} />
+
+            <Link to="/" replace className="btn-secondary mt-2 w-full">
+              <HomeIcon className="h-5 w-5" aria-hidden="true" />
+              <span>{t('end_home')}</span>
+            </Link>
+
+            <Link
+              to={storyLink}
+              className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 px-3 text-sm font-semibold text-text-soft underline-offset-4 hover:text-white hover:underline"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              <span>{t('end_again')}</span>
+            </Link>
+          </div>
+        </GlassCard>
       </div>
     </div>
   );

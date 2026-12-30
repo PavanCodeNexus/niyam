@@ -1,180 +1,345 @@
-import React, { useState, useContext, useNavigate } from 'react';
-import { LanguageContext } from '../App';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowLeft, ArrowRight, Check, Clock3, Loader2, AlertCircle } from 'lucide-react';
 
-const LANGUAGES = [
-  { code: 'en', name: 'English', native: 'English' },
-  { code: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ' },
-];
+import { useApp } from '../App';
+import { api } from '../lib/api';
+import { INTEREST_IDS } from '../lib/i18n';
+import { INTERESTS, PROFILES } from '../lib/interests';
+import Brand from './Brand';
+import GlassCard from './GlassCard';
 
-const INTERESTS = [
-  { id: 'rules', label: 'Rules', labelKn: 'ನಿಯಮಗಳು' },
-  { id: 'politics', label: 'Politics', labelKn: 'ರಾಜಕೀಯ' },
-  { id: 'sports', label: 'Sports', labelKn: 'ಕ್ರೀಡೆ' },
-  { id: 'tech', label: 'Tech', labelKn: 'ಟೆಕ್' },
-  { id: 'entertainment', label: 'Entertainment', labelKn: 'ಮನರಂಜನೆ' },
-];
+const TOTAL_STEPS = 4;
+const DEFAULT_TIME = '08:00';
 
-const PROFILES = [
-  { id: 'rider', label: 'Two-wheeler Rider', labelKn: 'ಎರಡು ಚಕ್ರ ಸವಾರಿ'},
-  { id: 'student', label: 'Student', labelKn: 'ವಿದ್ಯಾರ್ಥಿ'},
-  { id: 'rural', label: 'Rural User', labelKn: 'ಗ್ರಾಮೀಣ'},
-];
+function validTime(value) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value || '');
+}
 
-export default function Onboarding({ setUser }) {
-  const { language, setLanguage } = useContext(LanguageContext);
+export default function Onboarding() {
+  const { t, language, changeLanguage, applyUser } = useApp();
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
+
   const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [interests, setInterests] = useState([]);
-  const [profile, setProfile] = useState(null);
-  const [readTime, setReadTime] = useState('22:00');
+  const [profile, setProfile] = useState('');
+  const [readTime, setReadTime] = useState(DEFAULT_TIME);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  const t = (en, kn) => (language === 'kn' ? kn : en);
+  const canContinue =
+    step === 0
+      ? language === 'en' || language === 'kn'
+      : step === 1
+        ? interests.length > 0
+        : step === 2
+          ? Boolean(profile)
+          : validTime(readTime);
 
-  const handleSave = async () => {
-    const payload = {
-      language,
-      interests,
-      profile,
-      read_time: readTime,
-    };
+  const toggleInterest = (id) => {
+    setInterests((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  };
 
+  const goBack = () => {
+    if (busy || step === 0) return;
+    setError('');
+    setDirection(-1);
+    setStep((s) => Math.max(0, s - 1));
+  };
+
+  const finish = async () => {
+    if (!canContinue || busy) return;
+    setBusy(true);
+    setError('');
     try {
-      const res = await fetch(`${API_BASE}/api/v1/users`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      const res = await api.createUser({
+        language,
+        interests,
+        profile,
+        read_time: readTime,
       });
-      const data = await res.json();
-
-      const user = { ...payload, id: data.user_id, token: data.token };
-      localStorage.setItem('niyam_user', JSON.stringify(user));
-      localStorage.setItem('niyam_language', language);
-      setUser(user);
-      navigate('/story');
-    } catch (err) {
-      console.error('Onboarding failed', err);
+      applyUser({
+        token: res.token,
+        id: res.user_id,
+        language,
+        interests,
+        profile,
+        read_time: readTime,
+      });
+      navigate('/', { replace: true });
+    } catch {
+      setBusy(false);
+      setError(t('onb_error'));
     }
   };
 
-  const interestLabels = language === 'kn' ? INTERESTS.map(i => ({...i, label: i.labelKn})) : INTERESTS;
-  const profileLabels = language === 'kn' ? PROFILES.map(p => ({...p, label: p.labelKn})) : PROFILES;
+  const goNext = () => {
+    if (!canContinue || busy) return;
+    if (step === TOTAL_STEPS - 1) {
+      finish();
+      return;
+    }
+    setDirection(1);
+    setStep((s) => Math.min(TOTAL_STEPS - 1, s + 1));
+  };
+
+  const slideVariants = reduceMotion
+    ? {
+        enter: { opacity: 0 },
+        center: { opacity: 1 },
+        exit: { opacity: 0 },
+      }
+    : {
+        enter: (dir) => ({ opacity: 0, x: dir > 0 ? 22 : -22 }),
+        center: { opacity: 1, x: 0 },
+        exit: (dir) => ({ opacity: 0, x: dir > 0 ? -22 : 22 }),
+      };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#2B1E7A] to-[#0E5E6F] p-4">
-      <div className="max-w-md mx-auto glass rounded-3xl p-8 backdrop-blur-sm border border-white/20 shadow-2xl">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold mb-2">Niyam</h1>
-          <p className="text-text-soft">{t('Get rule updates that affect you.', 'ನೀವು ಪರಿಣಾಮಿತವಾದ ನಿಯಮಗಳocene ಪಡೆಯಿರಿ.')}</p>
+    <div className="app-bg flex min-h-[100dvh] flex-col items-center px-4 pb-8 pt-5">
+      <div className="flex w-full max-w-md flex-1 flex-col">
+        <header className="flex items-center justify-between gap-3">
+          <Brand size="sm" />
+          <span className="text-sm font-medium text-text-soft" aria-live="polite">
+            {t('onb_step', { current: step + 1, total: TOTAL_STEPS })}
+          </span>
+        </header>
+
+        <div className="mt-5 flex gap-1.5" aria-hidden="true">
+          {Array.from({ length: TOTAL_STEPS }).map((_, idx) => (
+            <span
+              key={idx}
+              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+                idx <= step ? 'bg-[#FFC857]' : 'bg-white/15'
+              }`}
+            />
+          ))}
         </div>
 
-        {/* Step 1: Language */}
-        {step === 0 && (
-          <div className="space-y-6 animate-fade-in">
-            <h2 className="text-xl font-semibold">{t('Choose language', 'ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ')}</h2>
-            <div className="grid grid-cols-2 gap-4">
-              {LANGUAGES.map(lang => (
-                <button
-                  key={lang.code}
-                  onClick={() => { setLanguage(lang.code); setStep(1); }}
-                  className={`glass rounded-2xl p-6 text-center border-2 ${language === lang.code ? 'border-accent bg-white/10' : 'border-glass-border'}`}
-                >
-                  <div className="text-lg font-medium">{lang.native}</div>
-                  <div className="text-text-soft text-sm">{lang.name}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Step 2: Interests */}
-        {step === 1 && (
-          <div className="space-y-6 animate-fade-in">
-            <h2 className="text-xl font-semibold">{t('Select interests', 'ಆಸಕ್ತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ')}</h2>
-            <p className="text-text-soft text-sm">{t('Pick topics you care about', 'ನೀಗೆ ಇಷ್ಟವുള്ള ವಿಷಯಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ')}</p>
-            <div className="grid grid-cols-2 gap-3">
-              {interestLabels.map(interest => (
-                <button
-                  key={interest.id}
-                  onClick={() => {
-                    setInterests(prev => prev.includes(interest.id)
-                      ? prev.filter(i => i !== interest.id)
-                      : [...prev, interest.id]);
-                  }}
-                  className={`glass rounded-xl p-4 text-center border-2 capitalize text-sm font-medium transition-all ${interests.includes(interest.id) ? 'border-accent bg-white/10' : 'border-glass-border hover:bg-white/5'}`}
-                >
-                  {interest.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex justify-between">
-              <button onClick={() => setStep(0)} className="text-text-soft hover:text-white">{t('Back', 'ಹಿನ್ನಡೆ')}</button>
-              <button
-                onClick={() => setStep(2)}
-                disabled={interests.length === 0}
-                className="glass rounded-xl px-6 py-3 bg-accent text-[#0B1030] font-bold hover:opacity-90 disabled:opacity-50"
+        <main className="mt-6 flex flex-1 flex-col justify-center">
+          <GlassCard className="flex min-h-[460px] flex-col p-6 sm:p-7">
+            <AnimatePresence mode="wait" custom={direction} initial={false}>
+              <motion.div
+                key={step}
+                custom={direction}
+                variants={slideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ duration: reduceMotion ? 0.15 : 0.22, ease: 'easeOut' }}
+                className="flex flex-1 flex-col"
               >
-                {t('Next', 'ಮುಂದೆ')}
-              </button>
-            </div>
-          </div>
-        )}
+                {step === 0 && (
+                  <section aria-labelledby="onb-title">
+                    <h1 id="onb-title" className="font-display text-[28px] leading-tight text-white">
+                      {t('onb_language_title')}
+                    </h1>
+                    <p className="mt-2 text-base text-text-soft">{t('onb_language_sub')}</p>
+                    <div className="mt-7 grid gap-3" role="group" aria-labelledby="onb-title">
+                      {[
+                        { code: 'en', label: 'English', glyph: 'A' },
+                        { code: 'kn', label: 'ಕನ್ನಡ', glyph: 'ಅ' },
+                      ].map((opt) => {
+                        const selected = language === opt.code;
+                        return (
+                          <button
+                            key={opt.code}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => changeLanguage(opt.code)}
+                            className={`surface flex min-h-[68px] w-full items-center gap-4 rounded-2xl px-4 py-3 text-left transition-colors ${
+                              selected ? 'border-[#FFC857] bg-[#FFC857]/10' : 'hover:bg-white/10'
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl font-display text-xl font-bold ${
+                                selected ? 'bg-[#FFC857] text-[#0B1030]' : 'bg-white/10 text-white'
+                              }`}
+                            >
+                              {opt.glyph}
+                            </span>
+                            <span className="flex-1 text-xl font-semibold text-white">{opt.label}</span>
+                            {selected && (
+                              <Check className="h-5 w-5 shrink-0 text-[#FFC857]" aria-hidden="true" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
 
-        {/* Step 3: Profile */}
-        {step === 2 && (
-          <div className="space-y-6 animate-fade-in">
-            <h2 className="text-xl font-semibold">{t('Who are you?', 'ನೀವು ಯಾರು?')}</h2>
-            <p className="text-text-soft text-sm">{t('This helps us show rules that affect you', 'ಇದು ನಿಮಗೆ ಪ್ರಭಾವ ಬೀರುವ ನಿಯಮಗಳನ್ನು ತೋರಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ')}</p>
-            <div className="space-y-3">
-              {profileLabels.map(p => (
-                <button
-                  key={p.id}
-                  onClick={() => setProfile(p.id)}
-                  className={`glass rounded-xl p-4 text-left border-2 capitalize text-sm font-medium transition-all ${profile === p.id ? 'border-accent bg-white/10' : 'border-glass-border hover:bg-white/5'}`}
+                {step === 1 && (
+                  <section aria-labelledby="onb-title">
+                    <h1 id="onb-title" className="font-display text-[28px] leading-tight text-white">
+                      {t('onb_interests_title')}
+                    </h1>
+                    <p className="mt-2 text-base text-text-soft">{t('onb_interests_sub')}</p>
+                    <div className="mt-6 flex flex-wrap gap-2.5" role="group" aria-labelledby="onb-title">
+                      {INTERESTS.map(({ id, Icon }) => {
+                        const selected = interests.includes(id);
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => toggleInterest(id)}
+                            className="chip flex-1 basis-[42%] flex-row gap-2 px-3 py-3 text-base"
+                          >
+                            <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                            <span>{t(`interest_${id}`)}</span>
+                            {selected && <Check className="h-4 w-4 shrink-0 text-[#FFC857]" aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-4 text-sm text-text-soft" aria-live="polite">
+                      {interests.length === 0 ? t('onb_interests_hint') : `${interests.length} / ${INTEREST_IDS.length}`}
+                    </p>
+                  </section>
+                )}
+
+                {step === 2 && (
+                  <section aria-labelledby="onb-title">
+                    <h1 id="onb-title" className="font-display text-[28px] leading-tight text-white">
+                      {t('onb_profile_title')}
+                    </h1>
+                    <p className="mt-2 text-base text-text-soft">{t('onb_profile_sub')}</p>
+                    <div className="mt-6 grid gap-3" role="group" aria-labelledby="onb-title">
+                      {PROFILES.map(({ id: profileId, Icon }) => {
+                        const selected = profile === profileId;
+                        return (
+                          <button
+                            key={profileId}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => setProfile(profileId)}
+                            className={`surface flex min-h-[68px] w-full items-center gap-3.5 rounded-2xl px-4 py-3 text-left transition-colors ${
+                              selected ? 'border-[#FFC857] bg-[#FFC857]/10' : 'hover:bg-white/10'
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${
+                                selected ? 'bg-[#FFC857] text-[#0B1030]' : 'bg-white/10 text-white'
+                              }`}
+                            >
+                              <Icon className="h-5 w-5" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-base font-bold leading-snug text-white">
+                                {t(`profile_${profileId}`)}
+                              </span>
+                              <span className="mt-0.5 block text-sm leading-snug text-text-soft">
+                                {t(`profile_${profileId}_desc`)}
+                              </span>
+                            </span>
+                            {selected && (
+                              <Check className="h-5 w-5 shrink-0 text-[#FFC857]" aria-hidden="true" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {step === 3 && (
+                  <section aria-labelledby="onb-title">
+                    <h1 id="onb-title" className="font-display text-[28px] leading-tight text-white">
+                      {t('onb_time_title')}
+                    </h1>
+                    <p className="mt-2 text-base text-text-soft">{t('onb_time_sub')}</p>
+                    <div className="mt-7">
+                      <label htmlFor="onb-time" className="mb-2 block text-sm font-semibold text-text-soft">
+                        {t('settings_time')}
+                      </label>
+                      <input
+                        id="onb-time"
+                        type="time"
+                        required
+                        value={readTime}
+                        onChange={(e) => setReadTime(e.target.value)}
+                        className="field text-center font-display text-[28px] font-bold tracking-wide"
+                      />
+                      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t('settings_time')}>
+                        {['07:00', '08:00', '13:00', '20:00'].map((time) => (
+                          <button
+                            key={time}
+                            type="button"
+                            aria-pressed={readTime === time}
+                            onClick={() => setReadTime(time)}
+                            className="chip min-h-[44px] flex-1 px-3 py-2 text-sm"
+                          >
+                            {time}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="mt-4 flex items-start gap-2 text-sm text-text-soft">
+                        <Clock3 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>{t('onb_time_note')}</span>
+                      </p>
+                    </div>
+                  </section>
+                )}
+              </motion.div>
+            </AnimatePresence>
+
+            <div className="mt-7">
+              {error && (
+                <p
+                  role="alert"
+                  className="mb-3 flex items-start gap-2 rounded-2xl border border-[#FFA3A3]/40 bg-[#FFA3A3]/10 px-3.5 py-2.5 text-sm text-[#FFD1D1]"
                 >
-                  {p.label}
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{error}</span>
+                </p>
+              )}
+              <div className="flex items-center gap-3">
+                {step > 0 && (
+                  <button
+                    type="button"
+                    onClick={goBack}
+                    disabled={busy}
+                    className="btn-secondary min-w-[52px] px-4"
+                    aria-label={t('back')}
+                  >
+                    <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={goNext}
+                  disabled={!canContinue || busy}
+                  className="btn-primary flex-1"
+                >
+                  {busy ? (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                      <span>{t('onb_saving')}</span>
+                    </>
+                  ) : step === TOTAL_STEPS - 1 ? (
+                    <>
+                      <span>{t('onb_finish')}</span>
+                      <Check className="h-5 w-5" aria-hidden="true" />
+                    </>
+                  ) : (
+                    <>
+                      <span>{t('next')}</span>
+                      <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                    </>
+                  )}
                 </button>
-              ))}
+              </div>
             </div>
-            <div className="flex justify-between">
-              <button onClick={() => setStep(1)} className="text-text-soft hover:text-white">{t('Back', 'ಹಿನ್ನಡೆ')}</button>
-              <button
-                onClick={() => setStep(3)}
-                disabled={!profile}
-                className="glass rounded-xl px-6 py-3 bg-accent text-[#0B1030] font-bold hover:opacity-90 disabled:opacity-50"
-              >
-                {t('Next', 'ಮುಂದೆ')}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Step 4: Time */}
-        {step === 3 && (
-          <div className="space-y-6 animate-fade-in">
-            <h2 className="text-xl font-semibold">{t('Choose reading time', 'ಓದುವ ಸಮಯ ಆಯ್ಕೆಮಾಡಿ')}</h2>
-            <p className="text-text-soft text-sm">{t("We'll send your recap at this time (IST)", 'ಇಸ್ಟ್ ಸಮಯದಲ್ಲಿ ನಿಮ್ಮ ರeceuಪ್ ಕಳುಹಿಸುತ್ತೇವೆ')}</p>
-            <div className="flex items-center gap-4">
-              <input
-                type="time"
-                value={readTime}
-                onChange={(e) => setReadTime(e.target.value)}
-                className="flex-1 glass rounded-xl px-4 py-3 text-white border border-glass-border"
-              />
-            </div>
-            <div className="flex justify-between">
-              <button onClick={() => setStep(2)} className="text-text-soft hover:text-white">{t('Back', 'ಹಿನ್ನಡೆ')}</button>
-              <button
-                onClick={handleSave}
-                className="glass rounded-xl px-6 py-3 bg-accent text-[#0B1030] font-bold hover:opacity-90"
-              >
-                {t('Finish & Get Recap', 'ಅಂತಿಮಗೊಳಿಸಿ ಮತ್ತು ರécuಪ್ ಪಡೆಯಿರಿ')}
-              </button>
-            </div>
-          </div>
-        )}
+          </GlassCard>
+          <p className="mt-4 text-center text-xs text-text-soft/80">{t('tagline')}</p>
+        </main>
       </div>
     </div>
   );
 }
-
-const API_BASE = import.meta.env.VITE_API_BASE || '';

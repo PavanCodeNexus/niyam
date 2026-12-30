@@ -94,8 +94,12 @@ python notifier.py
 ```bash
 cd frontend
 cp .env.example .env
+# VITE_API_BASE: backend URL (or leave empty behind a reverse proxy)
+# VITE_VAPID_PUBLIC_KEY: public Push key (optional; notifications stay off until set)
 npm install
-npm run dev
+npm run dev        # http://localhost:5173, proxies /api to http://127.0.0.1:8000
+npm run build      # production PWA in dist/ (service worker included)
+npm run preview    # serve the production build at http://localhost:4173
 ```
 
 ## Rules (must follow)

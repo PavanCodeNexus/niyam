@@ -1,16 +1,29 @@
 """
-Recap routes: GET /recaps/today, POST /recaps/{id}/events
-Auth: Bearer device_token.
+Recap routes: GET /recaps/today, GET /recaps, GET /recaps/{date},
+POST /recaps/{id}/events. Auth: Bearer device_token.
 """
 
-from datetime import date, datetime, timezone
-from fastapi import APIRouter, HTTPException, Depends, Header
+from datetime import date, datetime, timezone, timedelta
+from fastapi import APIRouter, HTTPException, Depends, Header, Query
 from typing import List, Optional
 
-from models.schemas import RecapToday, CardInRecap, CardEvent
+from models.schemas import RecapToday, RecapSummary, CardInRecap, CardEvent
 from services.supabase_client import get_supabase_admin
 
 router = APIRouter(prefix="/api/v1", tags=["recaps"])
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+CARD_EMBED = (
+    "*, card_text(*), "
+    "card_sources(item_id, items(id, url, title, affects_you_reason, affected_profiles))"
+)
+RECAP_EMBED = "*, users(language, profile)"
+
+
+def today_ist() -> str:
+    """Recap days follow IST, matching the notifier's read_time schedule."""
+    return datetime.now(IST).date().isoformat()
 
 
 def verify_token(authorization: Optional[str] = Header(None)) -> str:
@@ -32,70 +45,132 @@ def first_row(result):
     return result.data[0] if result.data else None
 
 
+def affects_for_user(card_affects: str, affected_profiles, user_profile) -> str:
+    """Answer 'does it affect me?' for this user, not for everyone in general."""
+    profiles = set(affected_profiles or [])
+    if profiles:
+        if user_profile and user_profile in profiles:
+            return "yes"
+        return "no" if user_profile else "maybe"
+    return card_affects if card_affects in ("yes", "no", "maybe") else "maybe"
+
+
+def _text_for(card: dict, language: str):
+    texts = card.get("card_text") or []
+    chosen = next((t for t in texts if t.get("language") == language), None)
+    if chosen is None:
+        chosen = next((t for t in texts if t.get("language") == "en"), None)
+    return chosen
+
+
+def _recap_payload(supabase, recap: dict) -> dict:
+    """Hydrate a saved recap row (with embedded user + cards) in the user's language."""
+    recap_date = str(recap.get("date") or "")
+    card_ids = recap.get("card_ids") or []
+    if not card_ids:
+        return {"id": recap["id"], "date": recap_date, "cards": []}
+
+    user_info = recap.get("users") or {}
+    if isinstance(user_info, list):
+        user_info = user_info[0] if user_info else {}
+    language = user_info.get("language", "en")
+    user_profile = user_info.get("profile")
+
+    # One embedded query loads published cards, both language texts and sources.
+    rows = (
+        supabase.table("cards").select(CARD_EMBED)
+        .in_("id", card_ids).eq("status", "published").execute().data or []
+    )
+    cards_by_id = {row["id"]: row for row in rows}
+
+    cards = []
+    for card_id in card_ids:
+        card = cards_by_id.get(card_id)
+        if not card:
+            continue
+        text = _text_for(card, language)
+
+        source_list = []
+        reason = None
+        affected_profiles = set()
+        for rel in card.get("card_sources") or []:
+            item = rel.get("items") or {}
+            if not item:
+                continue
+            source_list.append({"name": item.get("title") or "Source", "url": item.get("url") or ""})
+            if reason is None and item.get("affects_you_reason"):
+                reason = item["affects_you_reason"]
+            affected_profiles.update(item.get("affected_profiles") or [])
+
+        cards.append(CardInRecap(
+            id=card["id"],
+            interest=card.get("interest", "rules"),
+            region=card.get("region", "central"),
+            stage=card["stage"],
+            headline=text["headline"] if text else "",
+            summary=text["summary"] if text else "",
+            affects_you=affects_for_user(card.get("affects", "maybe"), affected_profiles, user_profile),
+            reason=reason,
+            sources=source_list,
+        ))
+
+    return {"id": recap["id"], "date": recap_date, "cards": cards}
+
+
 @router.get("/recaps/today", response_model=RecapToday)
 async def get_today_recap(user_id: str = Depends(verify_token)):
     """Return today's cards for the user."""
     supabase = get_supabase_admin()
-    today = date.today().isoformat()
+    today = today_ist()
 
     recap = first_row(
-        supabase.table("recaps").select("*")
+        supabase.table("recaps").select(RECAP_EMBED)
         .eq("user_id", user_id).eq("date", today).limit(1).execute()
     )
     if not recap:
         return {"id": "", "date": today, "cards": []}
 
-    card_ids = recap.get("card_ids") or []
-    if not card_ids:
-        return {"id": recap["id"], "date": today, "cards": []}
+    return _recap_payload(supabase, recap)
 
-    # Get user's language preference
-    user_row = first_row(supabase.table("users").select("language").eq("id", user_id).limit(1).execute())
-    language = (user_row or {}).get("language", "en")
 
-    cards = []
-    for card_id in card_ids:
-        card = first_row(
-            supabase.table("cards").select("*")
-            .eq("id", card_id).eq("status", "published").limit(1).execute()
+@router.get("/recaps", response_model=List[RecapSummary])
+async def list_recaps(
+    limit: int = Query(10, ge=1, le=30),
+    user_id: str = Depends(verify_token),
+):
+    """List saved recaps, newest first (for the Home 'past recaps' list)."""
+    supabase = get_supabase_admin()
+    rows = supabase.table("recaps").select("id,date,card_ids,opened_at,completed_at") \
+        .eq("user_id", user_id).order("date", desc=True).limit(limit).execute().data or []
+    return [
+        RecapSummary(
+            id=row["id"],
+            date=str(row["date"]),
+            card_count=len(row.get("card_ids") or []),
+            opened_at=row.get("opened_at"),
+            completed_at=row.get("completed_at"),
         )
-        if not card:
-            continue
+        for row in rows
+    ]
 
-        # Card text in the user's language (fall back to English)
-        text = first_row(
-            supabase.table("card_text").select("*")
-            .eq("card_id", card_id).eq("language", language).limit(1).execute()
-        ) or first_row(
-            supabase.table("card_text").select("*")
-            .eq("card_id", card_id).eq("language", "en").limit(1).execute()
-        )
 
-        # Linked source items (also grab the "affects you" reason from the item)
-        sources_rel = supabase.table("card_sources").select("item_id").eq("card_id", card_id).execute()
-        source_list = []
-        reason = None
-        for src in sources_rel.data or []:
-            item = first_row(
-                supabase.table("items").select("url, title, affects_you_reason")
-                .eq("id", src["item_id"]).limit(1).execute()
-            )
-            if item:
-                source_list.append({"name": item.get("title", "Source"), "url": item.get("url", "")})
-                if reason is None and item.get("affects_you_reason"):
-                    reason = item["affects_you_reason"]
+@router.get("/recaps/{recap_date}", response_model=RecapToday)
+async def get_recap_by_date(recap_date: str, user_id: str = Depends(verify_token)):
+    """Return the user's recap for a specific date (YYYY-MM-DD)."""
+    try:
+        parsed = date.fromisoformat(recap_date)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="date must be YYYY-MM-DD")
 
-        cards.append(CardInRecap(
-            id=card["id"],
-            stage=card["stage"],
-            headline=text["headline"] if text else "",
-            summary=text["summary"] if text else "",
-            affects_you=card.get("affects", "maybe"),
-            reason=reason,
-            sources=source_list,
-        ))
+    supabase = get_supabase_admin()
+    recap = first_row(
+        supabase.table("recaps").select(RECAP_EMBED)
+        .eq("user_id", user_id).eq("date", parsed.isoformat()).limit(1).execute()
+    )
+    if not recap:
+        raise HTTPException(status_code=404, detail="Recap not found")
 
-    return {"id": recap["id"], "date": today, "cards": cards}
+    return _recap_payload(supabase, recap)
 
 
 @router.post("/recaps/{recap_id}/events")

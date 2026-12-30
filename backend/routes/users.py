@@ -61,14 +61,23 @@ async def create_user(user_data: UserCreate):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+def _get_interests(supabase, user_id: str) -> List[str]:
+    rows = supabase.table("interests").select("name").eq("user_id", user_id).execute().data or []
+    return [row["name"] for row in rows]
+
+
+def _serialize_user(supabase, user_row: dict) -> dict:
+    return {**user_row, "interests": _get_interests(supabase, user_row["id"])}
+
+
 @router.get("/users/me", response_model=UserResponse)
 async def get_me(user_id: str = Depends(verify_token)):
-    """Read own data."""
+    """Read own data, including selected interests."""
     supabase = get_supabase_admin()
-    result = supabase.table("users").select("*").eq("id", user_id).single().execute()
+    result = supabase.table("users").select("*").eq("id", user_id).limit(1).execute()
     if not result.data:
         raise HTTPException(status_code=404, detail="User not found")
-    return result.data
+    return _serialize_user(supabase, result.data[0])
 
 
 @router.patch("/users/me", response_model=UserResponse)
@@ -76,16 +85,34 @@ async def update_me(
     updates: UserUpdate,
     user_id: str = Depends(verify_token)
 ):
-    """Update own data."""
+    """Update own data. Supplying `interests` replaces the user's interest list."""
     supabase = get_supabase_admin()
     update_data = updates.model_dump(exclude_unset=True)
-    if not update_data:
+    interests_provided = "interests" in update_data
+    interests = update_data.pop("interests", None)
+    if not update_data and not interests_provided:
         raise HTTPException(status_code=400, detail="No fields to update")
 
-    result = supabase.table("users").update(update_data).eq("id", user_id).execute()
-    if not result.data:
-        raise HTTPException(status_code=404, detail="User not found")
-    return result.data[0]
+    if update_data:
+        result = supabase.table("users").update(update_data).eq("id", user_id).execute()
+        if not result.data:
+            raise HTTPException(status_code=404, detail="User not found")
+        user_row = result.data[0]
+    else:
+        result = supabase.table("users").select("*").eq("id", user_id).limit(1).execute()
+        if not result.data:
+            raise HTTPException(status_code=404, detail="User not found")
+        user_row = result.data[0]
+
+    if interests_provided:
+        supabase.table("interests").delete().eq("user_id", user_id).execute()
+        for interest in interests or []:
+            supabase.table("interests").insert({
+                "user_id": user_id,
+                "name": interest,
+            }).execute()
+
+    return _serialize_user(supabase, user_row)
 
 
 @router.delete("/users/me")

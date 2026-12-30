@@ -1,20 +1,18 @@
 import React from 'react';
+import { useApp } from '../App';
+import { STAGE_COLORS } from '../lib/interests';
 
-const STAGE_COLORS = {
-  reported: 'bg-[#D5D8E8] text-[#0B1030]',
-  announced: 'bg-[#FFC857] text-[#0B1030]',
-  proposed: 'bg-[#FFC857] text-[#0B1030]',
-  passed: 'bg-[#FFC857] text-[#0B1030]',
-  notified: 'bg-[#8FD3FF] text-[#0B1030]',
-  in_force: 'bg-[#7EE2A8] text-[#0B1030]',
-  changed: 'bg-[#FFA3A3] text-[#0B1030]',
-  withdrawn: 'bg-[#FFA3A3] text-[#0B1030]',
-};
-
-export default function StageBadge({ stage }) {
+// Stage before story: always a colour + a word, text #0B1030 (UIUX.md).
+export default function StageBadge({ stage, className = '' }) {
+  const { t } = useApp();
+  const key = STAGE_COLORS[stage] ? stage : 'reported';
   return (
-    <span className={`px-3 py-1 rounded-full text-xs font-semibold capitalize ${STAGE_COLORS[stage] || STAGE_COLORS.reported}`}>
-      {stage}
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold leading-none text-[#0B1030] ${className}`}
+      style={{ backgroundColor: STAGE_COLORS[key] }}
+    >
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#0B1030]/70" />
+      {t(`stage_${key}`)}
     </span>
   );
 }
