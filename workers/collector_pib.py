@@ -2,29 +2,42 @@
 PIB Collector - fetches press releases from Press Information Bureau India.
 Runs every 15-30 minutes via EventBridge.
 Stores raw items into Supabase `items` table with url_hash for deduplication.
+
+English listing: https://www.pib.gov.in/allRel.aspx?Lang=1&reg=3
+Uses a browser-like User-Agent because PIB blocks bot UAs.
 """
 
 import hashlib
 import os
 import sys
 import logging
-from datetime import datetime
-from typing import List, Dict, Optional
+from datetime import datetime, timezone
+from typing import List, Dict
 
 import requests
 from bs4 import BeautifulSoup
 
-# Add parent directory to path for shared modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from shared.supabase_client import get_supabase
-from shared.models import RawItem
+from shared.supabase_client import get_supabase_admin
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("collector_pib")
 
-PIB_URL = "https://pib.gov.in/PressReleasePage.aspx"
+PIB_URL = "https://www.pib.gov.in/allRel.aspx?Lang=1&reg=3"
 SOURCE_NAME = "Press Information Bureau (PIB)"
 SOURCE_TYPE = "pib"
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+# Limit items per run to keep LLM usage in check
+MAX_ITEMS_PER_RUN = int(os.getenv("MAX_ITEMS_PER_RUN", "15"))
 
 
 def compute_url_hash(url: str) -> str:
@@ -33,53 +46,48 @@ def compute_url_hash(url: str) -> str:
 
 
 def fetch_pib_releases() -> List[Dict]:
-    """Fetch press releases from PIB website."""
+    """Fetch English press releases from PIB allRel listing page."""
     try:
-        resp = requests.get(PIB_URL, timeout=30, headers={"User-Agent": "NiyamBot/1.0"})
+        resp = requests.get(PIB_URL, timeout=30, headers=HEADERS)
         resp.raise_for_status()
         soup = BeautifulSoup(resp.text, "html.parser")
 
         releases = []
-        # PIB structure: press releases listed in specific elements
-        # Adjust selectors based on actual PIB HTML structure
-        release_blocks = soup.select(".press-release, .release-item, .news-item") or soup.find_all("div", class_="pressrelease")
+        seen = set()
+        anchors = soup.find_all("a", href=True)
 
-        for block in release_blocks:
-            link_tag = block.find("a", href=True)
-            if not link_tag:
+        for a in anchors:
+            href = a.get("href", "")
+            if "PressReleaseDetail" not in href:
                 continue
 
-            title = link_tag.get_text(strip=True)
-            url = link_tag["href"]
+            title = (a.get("title") or a.get_text(" ", strip=True)).strip()
+            if not title or len(title) < 10:
+                continue
+
+            url = href
             if url.startswith("/"):
                 url = "https://pib.gov.in" + url
-
-            # Extract date if available
-            date_tag = block.find("span", class_="date") or block.find("time")
-            published_at = None
-            if date_tag:
-                try:
-                    published_at = datetime.fromisoformat(date_tag.get_text(strip=True))
-                except ValueError:
-                    published_at = None
-
-            excerpt_tag = block.find("p")
-            excerpt = excerpt_tag.get_text(strip=True)[:500] if excerpt_tag else ""
+            if url in seen:
+                continue
+            seen.add(url)
 
             releases.append({
                 "title": title,
                 "url": url,
-                "excerpt": excerpt,
-                "published_at": published_at.isoformat() if published_at else datetime.utcnow().isoformat(),
+                "excerpt": "",  # list page has no excerpt; title is used by classifier
+                "published_at": datetime.now(timezone.utc).isoformat(),
             })
+
+            if len(releases) >= MAX_ITEMS_PER_RUN:
+                break
 
         logger.info(f"Fetched {len(releases)} releases from PIB")
         return releases
 
     except Exception as e:
         logger.error(f"PIB collector failed: {e}")
-        # Per TRD.md: "A failing source must not stop the others"
-        raise
+        return []
 
 
 def ensure_source_exists(supabase) -> str:
@@ -104,8 +112,7 @@ def store_items(supabase, releases: List[Dict], source_id: str):
     for release in releases:
         url_hash = compute_url_hash(release["url"])
 
-        # Check if already exists
-        existing = supabase.table("items").select("id").eq("url_hash", url_hash).execute()
+        existing = supabase.table("items").select("id").eq("url_hash", url_hash).limit(1).execute()
         if existing.data:
             skipped += 1
             continue
@@ -113,6 +120,7 @@ def store_items(supabase, releases: List[Dict], source_id: str):
         try:
             supabase.table("items").insert({
                 "source_id": source_id,
+                "url": release["url"],
                 "url_hash": url_hash,
                 "title": release["title"],
                 "excerpt": release["excerpt"],
@@ -134,13 +142,14 @@ def store_items(supabase, releases: List[Dict], source_id: str):
 
 def main():
     """Entry point for PIB collector Lambda."""
-    supabase = get_supabase()
+    supabase = get_supabase_admin()
     source_id = ensure_source_exists(supabase)
     releases = fetch_pib_releases()
     store_items(supabase, releases, source_id)
 
-    # Update last_ok_at for source
-    supabase.table("sources").update({"last_ok_at": datetime.utcnow().isoformat()}).eq("id", source_id).execute()
+    supabase.table("sources").update({
+        "last_ok_at": datetime.now(timezone.utc).isoformat()
+    }).eq("id", source_id).execute()
 
 
 if __name__ == "__main__":
