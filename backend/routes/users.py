@@ -9,7 +9,7 @@ import hashlib
 import uuid
 
 from models.schemas import UserCreate, UserResponse, UserUpdate, PushSubscription, TokenResponse
-from services.supabase_client import get_supabase
+from services.supabase_client import get_supabase_admin
 
 router = APIRouter(prefix="/api/v1", tags=["users"])
 
@@ -21,7 +21,7 @@ def verify_token(authorization: Optional[str] = Header(None)) -> str:
     token = authorization.replace("Bearer ", "")
     token_hash = hashlib.sha256(token.encode()).hexdigest()
 
-    supabase = get_supabase()
+    supabase = get_supabase_admin()
     result = supabase.table("users").select("id").eq("token_hash", token_hash).execute()
     if not result.data:
         raise HTTPException(status_code=401, detail="Invalid token")
@@ -31,7 +31,7 @@ def verify_token(authorization: Optional[str] = Header(None)) -> str:
 @router.post("/users", response_model=TokenResponse)
 async def create_user(user_data: UserCreate):
     """Create anonymous user, returns token."""
-    supabase = get_supabase()
+    supabase = get_supabase_admin()
     user_id = str(uuid.uuid4())
     token = str(uuid.uuid4())
     token_hash = hashlib.sha256(token.encode()).hexdigest()
@@ -64,7 +64,7 @@ async def create_user(user_data: UserCreate):
 @router.get("/users/me", response_model=UserResponse)
 async def get_me(user_id: str = Depends(verify_token)):
     """Read own data."""
-    supabase = get_supabase()
+    supabase = get_supabase_admin()
     result = supabase.table("users").select("*").eq("id", user_id).single().execute()
     if not result.data:
         raise HTTPException(status_code=404, detail="User not found")
@@ -77,7 +77,7 @@ async def update_me(
     user_id: str = Depends(verify_token)
 ):
     """Update own data."""
-    supabase = get_supabase()
+    supabase = get_supabase_admin()
     update_data = updates.model_dump(exclude_unset=True)
     if not update_data:
         raise HTTPException(status_code=400, detail="No fields to update")
@@ -91,7 +91,7 @@ async def update_me(
 @router.delete("/users/me")
 async def delete_me(user_id: str = Depends(verify_token)):
     """Delete own data (privacy requirement)."""
-    supabase = get_supabase()
+    supabase = get_supabase_admin()
     result = supabase.table("users").delete().eq("id", user_id).execute()
     if not result.data:
         raise HTTPException(status_code=404, detail="User not found")
@@ -104,7 +104,7 @@ async def save_push_subscription(
     user_id: str = Depends(verify_token)
 ):
     """Save Web Push subscription."""
-    supabase = get_supabase()
+    supabase = get_supabase_admin()
     result = supabase.table("users").update({
         "push_subscription": subscription.model_dump()
     }).eq("id", user_id).execute()

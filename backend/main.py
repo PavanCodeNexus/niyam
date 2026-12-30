@@ -3,6 +3,12 @@ FastAPI main application for Niyam API.
 Base path: /api/v1. JSON only.
 """
 
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load .env BEFORE importing routes/services (they read env vars at import time)
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
