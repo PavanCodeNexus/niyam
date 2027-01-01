@@ -55,3 +55,41 @@ python notifier.py               # Every 5 min: due users -> recap + Web Push
 - Run the 30-case classification eval (region, interest, stage) with `python evals/test_classification.py` from the repo root; it passes the source name and uses the configured LLM provider. Labels follow the rubric above (including alerts for exam date changes and topic precedence).
 - Gemini is used when `GEMINI_API_KEY` is set; set `CLASSIFIER_PROVIDER=groq` to use Groq instead.
 - Free tiers limit requests; both providers retry with backoff on rate limits, and you can switch `GEMINI_MODEL`/`GROQ_MODEL` if one hits its cap.
+
+## Deploying to AWS
+
+`infra/cloudformation.yaml` provisions the EventBridge schedules and Lambda workers:
+
+| Schedule | Lambda(s) | Cadence |
+|---|---|---|
+| `niyam-collector-15min` | `collector_pib`, `collector_karnataka`, `collector_rss` | every 15 minutes |
+| `niyam-classifier-10min` | `processor_classify` | every 10 minutes (`:00, :10, ...`) |
+| `niyam-summarizer-10min` | `processor_summarize` | every 10 minutes (`:05, :15, ...`) |
+| `niyam-notifier-5min` | `notifier` | every 5 minutes (timed recap + Web Push) |
+
+Package the workers for Lambda from `workers/`; the zip root must contain the
+worker modules, `shared/`, and installed dependencies from
+`workers/requirements.txt` (for example `pip install -r requirements.txt -t build`
+on Linux/Lambda-compatible wheels, copy the worker `.py` files and `shared/` into
+`build/`, then zip the contents of `build/` as `workers.zip`). Do not include
+`.env` or tests.
+
+```powershell
+aws s3 cp workers.zip s3://<your-bucket>/workers.zip
+aws cloudformation deploy `
+  --template-file infra/cloudformation.yaml `
+  --stack-name niyam-workers `
+  --capabilities CAPABILITY_NAMED_IAM `
+  --parameter-overrides `
+    WorkersBucket=<your-bucket> `
+    SupabaseUrl=<project-url> `
+    SupabaseServiceKey=<service-role-key> `
+    LlmProvider=gemini `
+    GeminiApiKey=<gemini-key> `
+    VapidPrivateKey=<vapid-private-key> `
+    VapidEmail=mailto:<admin-email>
+```
+
+Provide `GroqApiKey` and set `LlmProvider=groq` to use Groq instead of Gemini.
+After deploying, confirm the notifier schedule is enabled and that a real
+browser subscription stored on a dev/test user receives a push.

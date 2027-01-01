@@ -1,35 +1,106 @@
-# AWS CloudFormation for Niyam infrastructure
-# EventBridge timer + Lambda workers + Secrets Manager
+# AWS CloudFormation for Niyam timed workers + Web Push
+#
+# Prerequisite: package the workers directory (with dependencies installed)
+# into a zip whose root contains collector_*.py, processor_*.py, notifier.py and
+# shared/, upload it to S3, then deploy this stack with the bucket/key and
+# secrets as parameters. See workers/README.md ("Deploying to AWS").
+#
+# Secrets are passed as NoEcho parameters; the stack stores them in the Lambda
+# environment configuration, so restrict CloudFormation/S3 access accordingly.
 
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Niyam - Government Rule Recap PWA Infrastructure
+Description: Niyam - EventBridge-scheduled collectors, processors and recap push notifier
+
+Parameters:
+  WorkersBucket:
+    Type: String
+    MinLength: 1
+    Description: S3 bucket containing the packaged workers zip
+  WorkersKey:
+    Type: String
+    Default: workers.zip
+    MinLength: 1
+    Description: S3 object key of the packaged workers zip (root = workers/ contents + dependencies)
+  Runtime:
+    Type: String
+    Default: python3.11
+    Description: Lambda Python runtime
+  SupabaseUrl:
+    Type: String
+    MinLength: 1
+    Description: Supabase project URL
+  SupabaseServiceKey:
+    Type: String
+    NoEcho: true
+    MinLength: 1
+    Description: Supabase service-role key (server only)
+  LlmProvider:
+    Type: String
+    Default: gemini
+    AllowedValues:
+      - gemini
+      - groq
+    Description: LLM provider for classifier/summarizer
+  GeminiApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: Gemini API key (required when LlmProvider=gemini)
+  GeminiModel:
+    Type: String
+    Default: gemini-3.5-flash-lite
+  GroqApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: Groq API key (required when LlmProvider=groq, or as fallback)
+  GroqModel:
+    Type: String
+    Default: openai/gpt-oss-20b
+  VapidPrivateKey:
+    Type: String
+    NoEcho: true
+    MinLength: 1
+    Description: Web Push VAPID private key
+  VapidPublicKey:
+    Type: String
+    Default: ''
+    Description: Web Push VAPID public key (same as frontend VITE_VAPID_PUBLIC_KEY)
+  VapidEmail:
+    Type: String
+    MinLength: 1
+    Description: VAPID contact email (mailto subject)
+  MaxItemsPerRun:
+    Type: String
+    Default: '15'
+    AllowedPattern: '[0-9]+'
+  MaxKarnatakaItems:
+    Type: String
+    Default: '10'
+    AllowedPattern: '[0-9]+'
+  MaxRssItemsPerFeed:
+    Type: String
+    Default: '5'
+    AllowedPattern: '[0-9]+'
 
 Resources:
-  # EventBridge rule - runs every 5 minutes for notifier
+  # Every 5 minutes: build today's recap and send Web Push to due users.
   NotifierSchedule:
     Type: AWS::Events::Rule
     Properties:
       Name: niyam-notifier-5min
-      ScheduleExpression: "rate(5 minutes)"
+      ScheduleExpression: rate(5 minutes)
       State: ENABLED
       Targets:
         - Arn: !GetAtt NotifierLambda.Arn
           Id: NotifierTarget
 
-  NotifierLambdaPermission:
-    Type: AWS::Lambda::Permission
-    Properties:
-      FunctionName: !Ref NotifierLambda
-      Action: lambda:InvokeFunction
-      Principal: events.amazonaws.com
-      SourceArn: !GetAtt NotifierSchedule.Arn
-
-  # EventBridge rule - runs every 15 minutes for collectors
+  # Every 15 minutes: fetch PIB Delhi, PIB Bengaluru and RSS feeds.
   CollectorSchedule:
     Type: AWS::Events::Rule
     Properties:
       Name: niyam-collector-15min
-      ScheduleExpression: "rate(15 minutes)"
+      ScheduleExpression: rate(15 minutes)
       State: ENABLED
       Targets:
         - Arn: !GetAtt PIBCollectorLambda.Arn
@@ -39,105 +110,192 @@ Resources:
         - Arn: !GetAtt RSSCollectorLambda.Arn
           Id: RSSTarget
 
-  # Lambda functions (placeholders - code uploaded separately)
+  # Offset classifier (:00,:10,:20...) and summarizer (:05,:15,:25...) so new
+  # classifications are summarized on the next run.
+  ClassifierSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: niyam-classifier-10min
+      ScheduleExpression: cron(0/10 * * * ? *)
+      State: ENABLED
+      Targets:
+        - Arn: !GetAtt ClassifierLambda.Arn
+          Id: ClassifierTarget
+
+  SummarizerSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: niyam-summarizer-10min
+      ScheduleExpression: cron(5/10 * * * ? *)
+      State: ENABLED
+      Targets:
+        - Arn: !GetAtt SummarizerLambda.Arn
+          Id: SummarizerTarget
+
+  NotifierLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref NotifierLambda
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt NotifierSchedule.Arn
+
+  PIBCollectorLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PIBCollectorLambda
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt CollectorSchedule.Arn
+
+  KarnatakaCollectorLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref KarnatakaCollectorLambda
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt CollectorSchedule.Arn
+
+  RSSCollectorLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref RSSCollectorLambda
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt CollectorSchedule.Arn
+
+  ClassifierLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ClassifierLambda
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt ClassifierSchedule.Arn
+
+  SummarizerLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SummarizerLambda
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt SummarizerSchedule.Arn
+
   PIBCollectorLambda:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: niyam-collector-pib
-      Runtime: python3.11
+      Runtime: !Ref Runtime
       Handler: collector_pib.main
       Role: !GetAtt LambdaRole.Arn
       Code:
-        S3Bucket: niyam-deploy-bucket
-        S3Key: workers.zip
-      Timeout: 60
+        S3Bucket: !Ref WorkersBucket
+        S3Key: !Ref WorkersKey
+      Timeout: 120
+      MemorySize: 256
       Environment:
         Variables:
           SUPABASE_URL: !Ref SupabaseUrl
           SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
+          MAX_ITEMS_PER_RUN: !Ref MaxItemsPerRun
 
   KarnatakaCollectorLambda:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: niyam-collector-karnataka
-      Runtime: python3.11
+      Runtime: !Ref Runtime
       Handler: collector_karnataka.main
       Role: !GetAtt LambdaRole.Arn
       Code:
-        S3Bucket: niyam-deploy-bucket
-        S3Key: workers.zip
-      Timeout: 60
+        S3Bucket: !Ref WorkersBucket
+        S3Key: !Ref WorkersKey
+      Timeout: 120
+      MemorySize: 256
       Environment:
         Variables:
           SUPABASE_URL: !Ref SupabaseUrl
           SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
+          MAX_KARNATAKA_ITEMS: !Ref MaxKarnatakaItems
 
   RSSCollectorLambda:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: niyam-collector-rss
-      Runtime: python3.11
+      Runtime: !Ref Runtime
       Handler: collector_rss.main
       Role: !GetAtt LambdaRole.Arn
       Code:
-        S3Bucket: niyam-deploy-bucket
-        S3Key: workers.zip
-      Timeout: 60
+        S3Bucket: !Ref WorkersBucket
+        S3Key: !Ref WorkersKey
+      Timeout: 120
+      MemorySize: 256
       Environment:
         Variables:
           SUPABASE_URL: !Ref SupabaseUrl
           SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
+          MAX_RSS_ITEMS_PER_FEED: !Ref MaxRssItemsPerFeed
 
   ClassifierLambda:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: niyam-processor-classify
-      Runtime: python3.11
+      Runtime: !Ref Runtime
       Handler: processor_classify.main
       Role: !GetAtt LambdaRole.Arn
       Code:
-        S3Bucket: niyam-deploy-bucket
-        S3Key: workers.zip
-      Timeout: 120
+        S3Bucket: !Ref WorkersBucket
+        S3Key: !Ref WorkersKey
+      Timeout: 300
+      MemorySize: 256
       Environment:
         Variables:
           SUPABASE_URL: !Ref SupabaseUrl
           SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
+          CLASSIFIER_PROVIDER: !Ref LlmProvider
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          GEMINI_MODEL: !Ref GeminiModel
           GROQ_API_KEY: !Ref GroqApiKey
+          GROQ_MODEL: !Ref GroqModel
 
   SummarizerLambda:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: niyam-processor-summarize
-      Runtime: python3.11
+      Runtime: !Ref Runtime
       Handler: processor_summarize.main
       Role: !GetAtt LambdaRole.Arn
       Code:
-        S3Bucket: niyam-deploy-bucket
-        S3Key: workers.zip
-      Timeout: 120
+        S3Bucket: !Ref WorkersBucket
+        S3Key: !Ref WorkersKey
+      Timeout: 300
+      MemorySize: 256
       Environment:
         Variables:
           SUPABASE_URL: !Ref SupabaseUrl
           SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
+          CLASSIFIER_PROVIDER: !Ref LlmProvider
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          GEMINI_MODEL: !Ref GeminiModel
           GROQ_API_KEY: !Ref GroqApiKey
+          GROQ_MODEL: !Ref GroqModel
 
   NotifierLambda:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: niyam-notifier
-      Runtime: python3.11
+      Runtime: !Ref Runtime
       Handler: notifier.main
       Role: !GetAtt LambdaRole.Arn
       Code:
-        S3Bucket: niyam-deploy-bucket
-        S3Key: workers.zip
+        S3Bucket: !Ref WorkersBucket
+        S3Key: !Ref WorkersKey
       Timeout: 60
+      MemorySize: 128
       Environment:
         Variables:
           SUPABASE_URL: !Ref SupabaseUrl
           SUPABASE_SERVICE_KEY: !Ref SupabaseServiceKey
           VAPID_PRIVATE_KEY: !Ref VapidPrivateKey
+          VAPID_PUBLIC_KEY: !Ref VapidPublicKey
           VAPID_EMAIL: !Ref VapidEmail
 
   LambdaRole:
@@ -154,28 +312,16 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
 
-  # Secrets Manager parameters
-  SupabaseUrl:
-    Type: AWS::SSM::Parameter::Value<String>
-    Default: https://your-project.supabase.co
-
-  SupabaseServiceKey:
-    Type: AWS::SSM::Parameter::Value<String>
-    Default: your-service-key
-
-  GroqApiKey:
-    Type: AWS::SSM::Parameter::Value<String>
-    Default: your-groq-key
-
-  VapidPrivateKey:
-    Type: AWS::SSM::Parameter::Value<String>
-    Default: your-vapid-private-key
-
-  VapidEmail:
-    Type: AWS::SSM::Parameter::Value<String>
-    Default: admin@niyam.in
-
 Outputs:
   NotifierLambdaArn:
     Value: !GetAtt NotifierLambda.Arn
-    Description: ARN of the notifier Lambda
+    Description: ARN of the recap + push notifier Lambda
+  ClassifierLambdaArn:
+    Value: !GetAtt ClassifierLambda.Arn
+    Description: ARN of the classifier Lambda
+  SummarizerLambdaArn:
+    Value: !GetAtt SummarizerLambda.Arn
+    Description: ARN of the summarizer Lambda
+  NotifierScheduleName:
+    Value: !Ref NotifierSchedule
+    Description: EventBridge rule that triggers the notifier every 5 minutes
