@@ -40,6 +40,15 @@ RSS_FEEDS = [
         "region": "karnataka",
     },
     {
+        "name": "Google News - Bengaluru",
+        "url": (
+            "https://news.google.com/rss/search?q=Bengaluru+OR+Bangalore+government+OR+civic"
+            "+when:7d&hl=en-IN&gl=IN&ceid=IN:en"
+        ),
+        "type": "rss",
+        "region": "karnataka",
+    },
+    {
         "name": "NDTV - India News",
         "url": "https://feeds.feedburner.com/ndtvnews-india-news",
         "type": "rss",
@@ -49,6 +58,24 @@ RSS_FEEDS = [
         "name": "Google News - India Government Rules",
         "url": (
             "https://news.google.com/rss/search?q=India+government+new+rule+OR+notification+OR+law"
+            "+when:7d&hl=en-IN&gl=IN&ceid=IN:en"
+        ),
+        "type": "rss",
+        "region": "central",
+    },
+    {
+        "name": "Google News - World",
+        "url": (
+            "https://news.google.com/rss/search?q=world+news+OR+international+relations+OR+foreign+affairs"
+            "+when:7d&hl=en-IN&gl=IN&ceid=IN:en"
+        ),
+        "type": "rss",
+        "region": "central",
+    },
+    {
+        "name": "Google News - Artificial Intelligence",
+        "url": (
+            "https://news.google.com/rss/search?q=artificial+intelligence+OR+AI+policy+OR+generative+AI"
             "+when:7d&hl=en-IN&gl=IN&ceid=IN:en"
         ),
         "type": "rss",
