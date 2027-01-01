@@ -228,6 +228,7 @@ def summarize_all_items():
                 "affects": affects,
                 "effective_date": None,  # never invent dates
                 "status": status,
+                "news_categories": item.get("news_categories") or [],
             }).execute()
             card_id = card_result.data[0]["id"]
 

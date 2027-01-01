@@ -109,11 +109,18 @@ navbar, info boxes and buttons are solid (no blur).
 - **Ink info box** `#121214`: reading time + Change pill; amber notification
   hint with a settings link when push is off.
 - **Important news**: solid ink list (no blur) directly below the recap CTA and
-  above reading time. Shows up to 5 extra published cards not in today's recap,
-  newest first; Home also hides any card already in a displayed earlier recap.
+  above reading time, with a horizontal category tab bar under the heading
+  (default tab "All"). The All tab shows up to 5 extra published cards not in
+  today's recap, newest first, personalised to saved interests; Home also hides
+  any card already in a displayed earlier recap. Each category tab
+  (Politics, Entertainment, Sports, Tech, World, Karnataka, Bengaluru, AI)
+  shows up to 5 newest published cards in that category regardless of saved
+  interests, excluding today's recap; alerts are excluded from category tabs.
   Rule rows show the stage badge; every row shows its interest
   label (alerts use the amber label), headline and source name; each row is a
-  44px+ link to the Detail screen.
+  44px+ link to the Detail screen. Tabs use `role="tab"`/`aria-selected` with
+  arrow-key navigation and per-tab empty states. Tabs sit on the ink surface,
+  keeping Home within the blur budget.
 - **Past recaps**: glass list, 64px rows, mint check for completed recaps.
 - **States**: loading skeleton, no-news, error + lime retry, completed chip and
   offline banner all use the wrapped theme.

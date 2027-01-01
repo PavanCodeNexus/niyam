@@ -115,6 +115,7 @@ export default function Home() {
   const [today, setToday] = useState(null);
   const [past, setPast] = useState([]);
   const [important, setImportant] = useState([]);
+  const [importantCategories, setImportantCategories] = useState({});
   const [usedCache, setUsedCache] = useState(false);
   const [error, setError] = useState(false);
   const [pushReady, setPushReady] = useState(true);
@@ -164,8 +165,17 @@ export default function Home() {
       setUsedCache(false);
       if (Array.isArray(listRes)) setPast(listRes);
       const shownIds = new Set((currentRecap?.cards || []).map((card) => card.id));
-      const importantCards = Array.isArray(importantRes?.cards) ? importantRes.cards : [];
+      const importantFeed = importantRes || {};
+      const importantCards = Array.isArray(importantFeed.cards) ? importantFeed.cards : [];
       setImportant(importantCards.filter((card) => !shownIds.has(card.id)));
+      const rawCategories = importantFeed.by_category || {};
+      const filteredCategories = {};
+      for (const [cat, list] of Object.entries(rawCategories)) {
+        filteredCategories[cat] = Array.isArray(list)
+          ? list.filter((card) => !shownIds.has(card.id))
+          : [];
+      }
+      setImportantCategories(filteredCategories);
       if (currentRecap?.cards?.length) saveLastRecap(currentRecap);
     } catch {
       if (reqId !== requestRef.current) return;
@@ -313,7 +323,7 @@ export default function Home() {
                 </span>
               </Link>
 
-              {!showingCached && <ImportantNews cards={important} />}
+              {!showingCached && <ImportantNews cards={important} byCategory={importantCategories} />}
 
               <ReadingTimeBox readingTime={readingTime} t={t} />
               {!pushReady && <PushHint t={t} />}
@@ -331,7 +341,7 @@ export default function Home() {
                 <p className="mt-2 text-base text-[#C9CEF0]">{t('home_no_news_sub')}</p>
               </div>
 
-              {!showingCached && <ImportantNews cards={important} />}
+              {!showingCached && <ImportantNews cards={important} byCategory={importantCategories} />}
 
               <ReadingTimeBox readingTime={readingTime} t={t} />
               {!pushReady && <PushHint t={t} />}

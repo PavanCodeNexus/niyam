@@ -23,6 +23,10 @@ from processor_classify import (  # noqa: E402
     classify_item,
     normalize_classification,
 )
+from shared.categories import (  # noqa: E402
+    VALID_NEWS_CATEGORIES,
+    normalize_news_categories,
+)
 
 FIXTURE = REPO_ROOT / "evals" / "rule_scope_evaluation_set.json"
 
@@ -220,6 +224,107 @@ class RuleScopeGuardTests(unittest.TestCase):
             source="Press Information Bureau (PIB)",
         )
         self.assertTrue(raw["in_scope"])
+
+
+class NewsCategoryTests(unittest.TestCase):
+    def _output(self, **overrides):
+        base = {
+            "in_scope": True,
+            "region": "central",
+            "rule_change": False,
+            "interest": "general",
+            "stage": "reported",
+            "affected_profiles": None,
+            "affects_you_reason": None,
+            "news_categories": None,
+        }
+        base.update(overrides)
+        return base
+
+    def test_valid_categories_are_deduplicated_and_ordered(self):
+        self.assertEqual(
+            normalize_news_categories(["ai", "tech", "ai", "world", "tech"]),
+            ["tech", "world", "ai"],
+        )
+
+    def test_topic_interest_becomes_category(self):
+        self.assertEqual(
+            normalize_news_categories([], interest="tech"),
+            ["tech"],
+        )
+        self.assertEqual(
+            normalize_news_categories([], interest="politics"),
+            ["politics"],
+        )
+        # rules/general/alerts are not categories themselves.
+        self.assertEqual(normalize_news_categories([], interest="rules"), [])
+        self.assertEqual(normalize_news_categories([], interest="general"), [])
+        self.assertEqual(normalize_news_categories([], interest="alerts"), [])
+
+    def test_karnataka_region_and_text_become_karnataka_category(self):
+        self.assertEqual(
+            normalize_news_categories([], region="karnataka"),
+            ["karnataka"],
+        )
+        self.assertEqual(
+            normalize_news_categories([], region="central", title="Bengaluru traffic update"),
+            ["karnataka", "bengaluru"],
+        )
+
+    def test_ai_text_becomes_ai_category(self):
+        self.assertEqual(
+            normalize_news_categories([], title="AI skilling initiative launches"),
+            ["ai"],
+        )
+        self.assertEqual(
+            normalize_news_categories([], title="Machine learning policy draft"),
+            ["ai"],
+        )
+        self.assertEqual(
+            normalize_news_categories([], title="Generative AI guidelines issued"),
+            ["ai"],
+        )
+
+    def test_world_is_model_assigned_only(self):
+        # Deterministic helper never guesses "world" from text.
+        self.assertEqual(
+            normalize_news_categories([], title="United Nations climate summit"),
+            [],
+        )
+        self.assertEqual(
+            normalize_news_categories(["world"], title="UN climate summit"),
+            ["world"],
+        )
+
+    def test_multiple_categories_combined(self):
+        self.assertEqual(
+            normalize_news_categories(
+                ["world"],
+                interest="tech",
+                region="karnataka",
+                title="Bengaluru AI policy announced",
+            ),
+            ["tech", "world", "karnataka", "bengaluru", "ai"],
+        )
+
+    def test_classify_item_fills_categories(self):
+        fake = self._output(rule_change=False, interest="tech")
+        fake["news_categories"] = ["world"]
+        with mock.patch.object(
+            processor_classify, "complete_json", return_value=json.dumps(fake)
+        ):
+            result = classify_item(
+                object(),
+                "Bengaluru AI skilling scheme announced",
+                "Karnataka launches an AI training programme.",
+                source="Karnataka IT Department",
+            )
+        self.assertIsNotNone(result)
+        self.assertIn("tech", result.news_categories)
+        self.assertIn("karnataka", result.news_categories)
+        self.assertIn("bengaluru", result.news_categories)
+        self.assertIn("ai", result.news_categories)
+        self.assertIn("world", result.news_categories)
 
 
 if __name__ == "__main__":

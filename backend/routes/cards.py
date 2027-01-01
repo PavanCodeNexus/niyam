@@ -13,6 +13,14 @@ from services.supabase_client import get_supabase_admin
 
 router = APIRouter(prefix="/api/v1", tags=["cards"])
 
+# Browse categories for Home's Important news tabs (mirrors workers/shared/categories.py).
+# Kept here so the backend stays self-contained; the worker is the source of truth for
+# which categories a card carries (stored in cards.news_categories).
+VALID_NEWS_CATEGORIES = [
+    "politics", "entertainment", "sports", "tech",
+    "world", "karnataka", "bengaluru", "ai",
+]
+
 CARD_DETAIL_EMBED = (
     "*, card_text(*), "
     "card_sources(item_id, items(id, url, title, source_id, affects_you_reason, affected_profiles)), "
@@ -20,9 +28,10 @@ CARD_DETAIL_EMBED = (
 )
 
 IMPORTANT_LIMIT = 5
+IMPORTANT_CATEGORY_LIMIT = 5
 IMPORTANT_CARD_EMBED = (
     "*, card_text(language, headline, summary), "
-    "card_sources(item_id, items(id, url, source_id, affects_you_reason, affected_profiles, in_scope))"
+    "card_sources(item_id, items(id, url, source_id, affects_you_reason, affected_profiles, in_scope, news_categories))"
 )
 
 
@@ -53,32 +62,26 @@ def _text_for(card: dict, language: str):
     return chosen
 
 
-def important_cards_for_user(
+def _eligible_cards(
     supabase,
     user_id: str,
     today: Optional[str] = None,
-    limit: int = IMPORTANT_LIMIT,
-) -> dict:
-    """Published, in-scope extra cards not in today's recap, newest first.
+    *,
+    allow_alerts: bool = False,
+    interest_filter=None,
+) -> list:
+    """Published, in-scope cards not in today's recap.
 
-    Personalized to the user's saved interests. Rules are always eligible
-    (matching recap selection) and student alerts are auto-included only for
-    `profile = student`; alerts are never shown to other profiles.
+    `interest_filter` is a callable(card) -> bool; when None every published
+    in-scope card is eligible (used for category tabs). `allow_alerts` includes
+    student-alert cards (only meaningful for profile=student, handled by the
+    caller via the main feed).
     """
     today_str = today or today_ist()
     user = first_row(
         supabase.table("users").select("language, profile").eq("id", user_id).limit(1).execute()
     ) or {}
-    language = user.get("language", "en")
     user_profile = user.get("profile")
-
-    interest_rows = (
-        supabase.table("interests").select("name").eq("user_id", user_id).execute().data or []
-    )
-    selected_interests = {row["name"] for row in interest_rows if row.get("name")}
-    allowed_interests = {"rules", *selected_interests}
-    if user_profile == "student":
-        allowed_interests.add("alerts")
 
     recap = first_row(
         supabase.table("recaps").select("card_ids")
@@ -89,7 +92,6 @@ def important_cards_for_user(
     rows = (
         supabase.table("cards").select(IMPORTANT_CARD_EMBED)
         .eq("status", "published")
-        .in_("interest", sorted(allowed_interests))
         .order("created_at", desc=True)
         .limit(100).execute().data or []
     )
@@ -98,7 +100,9 @@ def important_cards_for_user(
     for card in rows:
         if str(card.get("id")) in todays_card_ids:
             continue
-        if card.get("interest") == "alerts" and user_profile != "student":
+        if card.get("interest") == "alerts" and not allow_alerts:
+            continue
+        if interest_filter is not None and not interest_filter(card):
             continue
         items = [
             rel.get("items") or {}
@@ -107,12 +111,17 @@ def important_cards_for_user(
         if any(item.get("in_scope") is False for item in items if item):
             continue
         eligible.append((card, items))
-        if len(eligible) >= limit:
-            break
 
-    linked_items = [item for _, items in eligible for item in items if item]
-    source_names = resolve_source_names(supabase, linked_items)
+    return eligible, user, user_profile
 
+
+def _serialize_cards(
+    eligible: list,
+    language: str,
+    user_profile: Optional[str],
+    source_names: dict,
+) -> list:
+    """Hydrate eligible (card, items) pairs into CardInRecap-shaped dicts."""
     cards = []
     for card, items in eligible:
         text = _text_for(card, language)
@@ -140,16 +149,122 @@ def important_cards_for_user(
             ),
             "reason": reason,
             "sources": source_list,
+            "news_categories": card.get("news_categories") or [],
         })
+    return cards
 
-    return {"cards": cards}
+
+def important_cards_for_user(
+    supabase,
+    user_id: str,
+    today: Optional[str] = None,
+    limit: int = IMPORTANT_LIMIT,
+) -> dict:
+    """Published, in-scope extra cards not in today's recap, newest first.
+
+    Personalized to the user's saved interests. Rules are always eligible
+    (matching recap selection) and student alerts are auto-included only for
+    `profile = student`; alerts are never shown to other profiles.
+    """
+    today_str = today or today_ist()
+    eligible, user, user_profile = _eligible_cards(
+        supabase, user_id, today_str, allow_alerts=True,
+        interest_filter=None,
+    )
+    language = (user or {}).get("language", "en")
+
+    interest_rows = (
+        supabase.table("interests").select("name").eq("user_id", user_id).execute().data or []
+    )
+    selected_interests = {row["name"] for row in interest_rows if row.get("name")}
+    allowed_interests = {"rules", *selected_interests}
+    if user_profile == "student":
+        allowed_interests.add("alerts")
+
+    def _allowed(card):
+        return card.get("interest") in allowed_interests
+
+    eligible = [(c, i) for c, i in eligible if _allowed(c)]
+    eligible = eligible[:limit]
+
+    linked_items = [item for _, items in eligible for item in items if item]
+    source_names = resolve_source_names(supabase, linked_items)
+
+    return {
+        "cards": _serialize_cards(eligible, language, user_profile, source_names),
+    }
+
+
+def important_categories_for_user(
+    supabase,
+    user_id: str,
+    today: Optional[str] = None,
+    limit: int = IMPORTANT_CATEGORY_LIMIT,
+) -> dict:
+    """Up to `limit` published, in-scope cards per news category, newest first.
+
+    Every category tab shows all published cards in that category (not just the
+    user's saved interests), excluding cards in today's recap. Alerts are
+    excluded (they are personal operational notices, not browse news). A card
+    can appear under several categories.
+    """
+    eligible, user, user_profile = _eligible_cards(
+        supabase, user_id, today, allow_alerts=False,
+    )
+    language = (user or {}).get("language", "en")
+
+    # Deduplicate cards within the overall eligible list (a card can link to
+    # several items) while preserving newest-first order.
+    seen = set()
+    unique = []
+    for card, items in eligible:
+        if str(card.get("id")) in seen:
+            continue
+        seen.add(str(card.get("id")))
+        unique.append((card, items))
+
+    linked_items = [item for _, items in unique for item in items if item]
+    source_names = resolve_source_names(supabase, linked_items)
+    serialized = _serialize_cards(unique, language, user_profile, source_names)
+
+    by_category = {category: [] for category in VALID_NEWS_CATEGORIES}
+    for card in serialized:
+        for category in card.get("news_categories") or []:
+            if category not in by_category:
+                continue
+            if len(by_category[category]) >= limit:
+                continue
+            by_category[category].append(card)
+
+    return {"by_category": by_category}
 
 
 @router.get("/cards/important", response_model=ImportantNews)
 async def get_important_cards(user_id: str = Depends(verify_token)):
-    """Read extra published cards below today's recap (no schema changes)."""
+    """Read extra published cards below today's recap, plus per-category lists.
+
+    Returns the personalized "All" feed (`cards`) and up to 5 cards per
+    browse category (`by_category`). No schema changes.
+    """
     supabase = get_supabase_admin()
-    return important_cards_for_user(supabase, user_id)
+    today = today_ist()
+    feed = important_cards_for_user(supabase, user_id, today=today)
+    categories = important_categories_for_user(supabase, user_id, today=today)
+    return {"cards": feed["cards"], "by_category": categories["by_category"]}
+
+
+@router.get("/cards/important", response_model=ImportantNews)
+async def get_important_cards(user_id: str = Depends(verify_token)):
+    """Read extra published cards below today's recap, plus per-category lists.
+
+    Returns the personalized "All" feed (`cards`) and up to 5 cards per
+    browse category (`by_category`). No schema changes.
+    """
+    supabase = get_supabase_admin()
+    today = today_ist()
+    feed = important_cards_for_user(supabase, user_id, today=today)
+    categories = important_categories_for_user(supabase, user_id, today=today)
+    return {"cards": feed["cards"], "by_category": categories["by_category"]}
 
 
 @router.get("/cards/{card_id}", response_model=CardDetail)

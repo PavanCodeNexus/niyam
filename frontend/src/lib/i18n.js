@@ -103,6 +103,20 @@ export const EN = {
   home_important: 'Important news',
   home_open_important_aria: 'Read important news: {headline}',
 
+  // Important news category tabs (All stays personalised; each category tab
+  // shows up to 5 newest published cards in that category, excluding today's recap).
+  home_category_all: 'All',
+  home_category_politics: 'Politics',
+  home_category_entertainment: 'Entertainment',
+  home_category_sports: 'Sports',
+  home_category_tech: 'Tech',
+  home_category_world: 'World',
+  home_category_karnataka: 'Karnataka',
+  home_category_bengaluru: 'Bengaluru',
+  home_category_ai: 'AI',
+  home_category_empty: '{category} ವಿಚಾರದ ಹೊಸ ಸುದ್ದಿಗಳು ಇಲ್ಲ.',
+  home_category_empty_all: 'ಹೊಸ ಪ್ರಮುಖ ಸುದ್ದಿಗಳಿಲ್ಲ.',
+
   // Story
   story_card_of: 'Card {current} of {total}',
   story_prev: 'Previous card',
@@ -287,6 +301,20 @@ export const KN = {
   home_open_past_aria: '{date} ರ ಸಾರಾಂಶ ತೆರೆಯಿರಿ',
   home_important: 'ಮುಖ್ಯ ಸುದ್ದಿಗಳು',
   home_open_important_aria: 'ಮುಖ್ಯ ಸುದ್ದಿ ಓದಿ: {headline}',
+
+  // Important news category tabs (All stays personalised; each category tab
+  // shows up to 5 newest published cards in that category, excluding today's recap).
+  home_category_all: 'ಎಲ್ಲಾ',
+  home_category_politics: 'ರಾಜಕೀಯ',
+  home_category_entertainment: 'ಮನರಂಜನೆ',
+  home_category_sports: 'ಕ್ರೀಡೆ',
+  home_category_tech: 'ಟೆಕ್',
+  home_category_world: 'ವಿಶ್ವ',
+  home_category_karnataka: 'ಕರ್ನಾಟಕ',
+  home_category_bengaluru: 'ಬೆಂಗಳೂರು',
+  home_category_ai: 'AI',
+  home_category_empty: '{category} ವಿಚಾರದ ಹೊಸ ಸುದ್ದಿಗಳು ಇಲ್ಲ.',
+  home_category_empty_all: 'ಹೊಸ ಪ್ರಮುಖ ಸುದ್ದಿಗಳಿಲ್ಲ.',
 
   // Story
   story_card_of: 'ಕಾರ್ಡ್ {current} / {total}',

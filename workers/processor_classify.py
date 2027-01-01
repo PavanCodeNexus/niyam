@@ -24,6 +24,10 @@ for _path in (REPO_ROOT, WORKERS_DIR):
 
 from shared.supabase_client import get_supabase_admin
 from shared.llm import complete_json, create_client
+from shared.categories import (
+    VALID_NEWS_CATEGORIES,
+    normalize_news_categories,
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("processor_classify")
@@ -32,6 +36,11 @@ VALID_REGIONS = ["central", "karnataka"]
 VALID_INTERESTS = ["rules", "general", "politics", "sports", "tech", "entertainment", "alerts"]
 VALID_STAGES = ["reported", "announced", "proposed", "passed", "notified", "in_force", "changed", "withdrawn"]
 VALID_PROFILES = ["rider", "student", "rural"]
+
+# news_categories is a multi-value browse taxonomy, separate from interest.
+# "world" is model-assigned (international news); the other categories are also
+# derived deterministically from interest/region/text.
+NEWS_CATEGORY_LIMIT = 8
 
 # RULES.md rule 3: only official sources can move a card past "reported"
 OFFICIAL_SOURCE_TYPES = {"pib", "karnataka_release", "gazette"}
@@ -127,17 +136,19 @@ Respond with JSON ONLY. No extra text.
   "interest": "rules" or "general" or "politics" or "sports" or "tech" or "entertainment" or "alerts",
   "stage": "reported" or "announced" or "proposed" or "passed" or "notified" or "in_force" or "changed" or "withdrawn",
   "affected_profiles": ["rider", "student", "rural"] (subset of these, or null),
-  "affects_you_reason": "one-line reason why this affects the user, or null"
+  "affects_you_reason": "one-line reason why this affects the user, or null",
+  "news_categories": ["politics", "entertainment", "sports", "tech", "world", "karnataka", "bengaluru", "ai"] (subset, or null)
 }}
 
 Rules:
 - Use EXACTLY the lowercase values listed above. Never invent other values.
-- Scope (critical): Niyam covers ONLY the Central government of India and the Government of Karnataka.
-  * Set "in_scope" false when the item's main subject is another state/UT government, a city/local government outside Karnataka (for example Mumbai Traffic Police, BMC, Maharashtra government, Delhi government/admin, Noida administration), a state-specific community/protest/political controversy outside Karnataka, or local crime/police/event news outside Karnataka (including local cases about private individuals). Local crime, accident, death or missing-person cases in Delhi or another state are out of scope even if they happen at a central university or national institution such as JNU; a central institution's location does not make a local crime story in scope.
-  * Set "in_scope" true for Central government news and for national politics, national sports, national entertainment and national technology news, including news about national public figures and their personal/legal disputes. A national story that merely mentions a state or city, or concerns a national public figure, stays in scope.
+- Scope (critical): Niyam covers the Central government of India, the Government of Karnataka, and world/international news as non-rule browse categories.
+  * Set "in_scope" false when the item's main subject is another Indian state/UT government, a city/local government outside Karnataka (for example Mumbai Traffic Police, BMC, Maharashtra government, Delhi government/admin, Noida administration), a state-specific community/protest/political controversy outside Karnataka, or local crime/police/event news outside Karnataka (including local cases about private individuals). Local crime, accident, death or missing-person cases in Delhi or another state are out of scope even if they happen at a central university or national institution such as JNU; a central institution's location does not make a local crime story in scope.
+  * Set "in_scope" true for Central government news, Karnataka government news, and world/international news (foreign governments, international relations, global bodies). World news is always non-rule (never "rules") and is only a browse category.
   * Central ministries, national schemes, Parliament, national bodies and national parties are in scope as "central". Karnataka state departments, boards, police and municipal bodies are in scope as "karnataka".
   * A Central government story that merely mentions another city is still in scope. For out-of-scope items still return the full JSON shape with your best guess for the other fields; the item will be discarded.
-- Region: for in-scope items, "karnataka" if the item concerns Karnataka (mentions Karnataka, Bangalore/Bengaluru, Mysuru, Hubballi, gram panchayat, or a Karnataka state department, board, police or municipal body in Source); otherwise "central" (central ministries, national schemes, national bodies).
+- Region: for in-scope items, "karnataka" if the item concerns Karnataka (mentions Karnataka, Bangalore/Bengaluru, Mysuru, Hubballi, gram panchayat, or a Karnataka state department, board, police or municipal body in Source); otherwise "central" (central ministries, national schemes, national bodies, and world/international news).
+- Categories ("news_categories"): pick all that apply from politics, entertainment, sports, tech, world, karnataka, bengaluru, ai. A card can belong to several categories. "world" is for international/foreign news. "karnataka" for Karnataka state or Karnataka-city news. "bengaluru" for Bengaluru/Bangalore city news. "ai" for artificial intelligence, machine learning, generative AI, LLMs, deepfakes or AI policy. Topic interest (politics/sports/tech/entertainment) is also a category.
 - Rule scope (most important):
   * "rule_change" is true ONLY when the item creates or changes a public obligation, right, fee, fine, deadline or scheme for the public. This includes a new law/rule/scheme, a change or withdrawal of an existing law/rule/scheme, a binding fee/tax/penalty change, a scholarship/reservation/benefit change, and a deadline change. It includes official proposals, notifications and announcements of such a change.
   * "rule_change" is false for reports, achievements, sales figures, statistics, rankings, speeches, statements, event coverage, police operations, project approvals and cancellations, exam schedules, exam postponements or reschedules, school holiday/closure orders, and stories that only mention an existing law or scheme without changing what the public must do or gets. Do not set rule_change true just because the word "scheme", "rules", "law" or "mandatory" appears, or because a story mentions that the government plans to change eligibility rules later.
@@ -192,6 +203,7 @@ class ClassificationOutput(BaseModel):
     stage: Literal["reported", "announced", "proposed", "passed", "notified", "in_force", "changed", "withdrawn"]
     affected_profiles: Optional[List[Literal["rider", "student", "rural"]]] = None
     affects_you_reason: Optional[str] = Field(default=None, max_length=200)
+    news_categories: Optional[List[str]] = None
 
     @field_validator("affects_you_reason")
     @classmethod
@@ -291,6 +303,19 @@ def normalize_classification(
     if raw.get("interest") == "rules" and raw.get("rule_change") is not True:
         logger.warning("LLM marked interest=rules without rule_change=true; moving to non-rule 'general'")
         raw["interest"] = "general"
+
+    # Build browse categories: keep model-supplied tags, then fill in
+    # deterministically from interest/region/text. "world" is model-assigned only.
+    llm_categories = raw.get("news_categories")
+    if not isinstance(llm_categories, list):
+        llm_categories = []
+    raw["news_categories"] = normalize_news_categories(
+        llm_categories,
+        interest=raw.get("interest"),
+        region=raw.get("region"),
+        title=title,
+        excerpt=excerpt,
+    )
 
     if isinstance(raw.get("affects_you_reason"), str):
         raw["affects_you_reason"] = raw["affects_you_reason"].strip()[:200] or None
@@ -412,6 +437,7 @@ def classify_all_items():
                 "stage": stage,
                 "affected_profiles": classification.affected_profiles,
                 "affects_you_reason": classification.affects_you_reason,
+                "news_categories": classification.news_categories or [],
             }).eq("id", item["id"]).execute()
             classified += 1
         except Exception as e:

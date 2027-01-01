@@ -95,6 +95,7 @@ def _card(
     headline=None,
     items=None,
     text_language="en",
+    news_categories=None,
 ):
     headline = headline or f"Headline {card_id}"
     return {
@@ -105,6 +106,7 @@ def _card(
         "affects": "maybe",
         "status": status,
         "created_at": created_at,
+        "news_categories": news_categories or [],
         "card_text": [
             {"language": text_language, "headline": headline, "summary": f"Summary {card_id}"},
         ],
@@ -256,6 +258,116 @@ class ImportantCardsTests(unittest.TestCase):
             result = asyncio.run(cards_route.get_important_cards(user_id="u1"))
         ImportantNews.model_validate(result)
         self.assertIn("new_tech", [card["id"] for card in result["cards"]])
+        self.assertIn("by_category", result)
+
+    def test_category_tabs_exclude_todays_recap_and_alerts(self):
+        db = self._db()
+        result = cards_route.important_categories_for_user(db, "u1", today="2027-01-01")
+        by_category = result["by_category"]
+        ids = {cid for cards in by_category.values() for cid in [c["id"] for c in cards]}
+        # today_tech is in today's recap and out of category feed; alert_card is an alert.
+        self.assertNotIn("today_tech", ids)
+        self.assertNotIn("alert_card", ids)
+
+    def test_category_card_appears_under_multiple_categories(self):
+        db = FakeDb(
+            {
+                "users": [{"id": "u1", "language": "en", "profile": "rider"}],
+                "interests": [],
+                "sources": [{"id": "s1", "name": "PIB"}],
+                "recaps": [],
+                "cards": [
+                    _card(
+                        "multi",
+                        "tech",
+                        "2027-01-01T10:00:00",
+                        items=[_item("i_in")],
+                        news_categories=["tech", "karnataka", "ai"],
+                    ),
+                ],
+            }
+        )
+        result = cards_route.important_categories_for_user(db, "u1", today="2027-01-01")
+        self.assertEqual(
+            [c["id"] for c in result["by_category"]["tech"]], ["multi"]
+        )
+        self.assertEqual(
+            [c["id"] for c in result["by_category"]["karnataka"]], ["multi"]
+        )
+        self.assertEqual(
+            [c["id"] for c in result["by_category"]["ai"]], ["multi"]
+        )
+        self.assertEqual(result["by_category"]["world"], [])
+
+    def test_category_limit_is_five_per_category(self):
+        db = FakeDb(
+            {
+                "users": [{"id": "u1", "language": "en", "profile": "rider"}],
+                "interests": [],
+                "sources": [{"id": "s1", "name": "PIB"}],
+                "recaps": [],
+                "cards": [
+                    _card(
+                        f"c{i}", "tech", f"2027-01-01T10:{i:02d}:00",
+                        items=[_item(f"i{i}")], news_categories=["tech"],
+                    )
+                    for i in range(8)
+                ],
+            }
+        )
+        result = cards_route.important_categories_for_user(db, "u1", today="2027-01-01")
+        tech_ids = [c["id"] for c in result["by_category"]["tech"]]
+        self.assertEqual(len(tech_ids), 5)
+        self.assertEqual(tech_ids, ["c7", "c6", "c5", "c4", "c3"])
+
+    def test_out_of_scope_and_pending_excluded_from_categories(self):
+        db = FakeDb(
+            {
+                "users": [{"id": "u1", "language": "en", "profile": "rider"}],
+                "interests": [],
+                "sources": [{"id": "s1", "name": "PIB"}],
+                "recaps": [],
+                "cards": [
+                    _card(
+                        "out_scope_cat", "tech", "2027-01-01T10:00:00",
+                        items=[_item("i_out", in_scope=False)], news_categories=["tech"],
+                    ),
+                    _card(
+                        "pending_cat", "tech", "2027-01-01T09:00:00",
+                        status="pending_review", items=[_item("i_in")], news_categories=["tech"],
+                    ),
+                    _card(
+                        "in_scope_cat", "tech", "2027-01-01T08:00:00",
+                        items=[_item("i_in")], news_categories=["tech"],
+                    ),
+                ],
+            }
+        )
+        result = cards_route.important_categories_for_user(db, "u1", today="2027-01-01")
+        tech_ids = [c["id"] for c in result["by_category"]["tech"]]
+        self.assertEqual(tech_ids, ["in_scope_cat"])
+
+    def test_category_hydrates_language_and_sources(self):
+        db = FakeDb(
+            {
+                "users": [{"id": "u1", "language": "kn", "profile": "rider"}],
+                "interests": [],
+                "sources": [{"id": "s1", "name": "PIB Bengaluru"}],
+                "recaps": [],
+                "cards": [
+                    _card(
+                        "kn_card", "tech", "2027-01-01T10:00:00",
+                        items=[_item("i_in", profiles=["rider"], reason="You ride")],
+                        news_categories=["tech"],
+                    ),
+                ],
+            }
+        )
+        result = cards_route.important_categories_for_user(db, "u1", today="2027-01-01")
+        card = result["by_category"]["tech"][0]
+        self.assertEqual(card["headline"], "Headline kn_card")
+        self.assertEqual(card["sources"], [{"name": "PIB Bengaluru", "url": "https://example.com/i_in"}])
+        self.assertEqual(card["news_categories"], ["tech"])
 
 
 if __name__ == "__main__":

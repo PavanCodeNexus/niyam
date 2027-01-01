@@ -55,8 +55,9 @@ flowchart TD
   student alerts (alerts are only exam date/timing changes and school closures).
 - The 30-case classification eval is labelled against this rubric and passes
   source context; `evals/test_classification.py` uses the configured provider.
-- Scope is Central government + Karnataka only. The classifier emits `in_scope`;
-  a deterministic guard catches obvious Mumbai/Noida/Delhi-local and other-state
+- Scope is Central government + Karnataka for rules, plus world/international
+  news as non-rule browse categories. The classifier emits `in_scope`; a
+  deterministic guard catches obvious Mumbai/Noida/Delhi-local and other-state
   government stories. Out-of-scope items are marked `items.in_scope = false`
   and are never summarized into cards; the notifier also excludes any legacy
   card linked to an out-of-scope item.
@@ -93,10 +94,16 @@ as soon as it arrives.
 
 ## Important news on Home
 `GET /api/v1/cards/important` returns up to 5 published, in-scope cards not in
-today's recap, newest first. Rules are always eligible, student alerts are
-included only for `profile = student`, and other topics match the user's saved
-interests (`backend/routes/cards.py`). The Home list is supplementary: if the
-request fails, the section stays hidden and the recap still loads.
+today's recap, newest first (`cards`, the personalised "All" feed). Rules are
+always eligible, student alerts are included only for `profile = student`, and
+other topics match the user's saved interests
+(`backend/routes/cards.py`). The response also includes `by_category`: up to 5
+cards per browse category (`politics`, `entertainment`, `sports`, `tech`,
+`world`, `karnataka`, `bengaluru`, `ai`), newest first, excluding today's
+recap; category tabs show all published cards in that category regardless of
+saved interests, and alerts are excluded. Each card carries `news_categories`.
+The Home list is supplementary: if the request fails, the section stays hidden
+and the recap still loads.
 
 ## Data model
 | Table | Main fields |
@@ -104,8 +111,8 @@ request fails, the section stays hidden and the recap still loads.
 | users | id, token_hash, language, profile, read_time, push_subscription |
 | interests | user_id, name (`rules`, `general`, `politics`, `sports`, `tech`, `entertainment`; `alerts` is server-assigned, not selectable) |
 | sources | id, name, url, type, last_ok_at |
-| items | id, source_id, url_hash, title, excerpt, published_at, embedding, in_scope |
-| cards | id, interest (`rules`, `general`, `politics`, `sports`, `tech`, `entertainment`, `alerts`), region, stage, affects, effective_date, status |
+| items | id, source_id, url_hash, title, excerpt, published_at, embedding, in_scope, news_categories |
+| cards | id, interest (`rules`, `general`, `politics`, `sports`, `tech`, `entertainment`, `alerts`), region, stage, affects, effective_date, status, news_categories |
 | card_text | card_id, language, headline, summary, action |
 | card_sources | card_id, item_id |
 | card_history | card_id, old_stage, new_stage, changed_at |

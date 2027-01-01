@@ -92,6 +92,7 @@ class CardInRecap(BaseModel):
     affects_you: str
     reason: Optional[str]
     sources: List[dict]
+    news_categories: List[str] = Field(default_factory=list)
 
 
 class RecapToday(BaseModel):
@@ -102,6 +103,7 @@ class RecapToday(BaseModel):
 
 class ImportantNews(BaseModel):
     cards: List[CardInRecap]
+    by_category: dict = Field(default_factory=dict)
 
 
 class RecapSummary(BaseModel):
