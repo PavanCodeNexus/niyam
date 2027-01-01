@@ -3,26 +3,26 @@
 @tailwind utilities;
 
 :root {
-  /* Claude dark theme (21st.dev/@serafimcloud/themes/claude) + docs/UIUX.md glass rules. */
-  --bg: #262624;
-  --bg-deep: #1b1b19;
-  --surface: #30302e;
-  --line: #3e3e38;
-  --glass: rgba(27, 27, 25, 0.62);
-  --glass-border: rgba(250, 249, 245, 0.16);
-  --text: #faf9f5;
-  --text-soft: #c3c0b6;
-  --accent: #d97757;
-  --accent-soft: #f0a58c;
-  --accent-ink: #1b1b19;
-  --success: #9fcb9a;
-  --danger: #f2a28a;
-  --amber: #e7b36a;
+  /* Wrapped theme (docs/UIUX.md): electric blue, lime, ink, mint and amber. */
+  --bg: #2b3bff;
+  --bg-deep: #121214;
+  --surface: #121214;
+  --line: rgba(255, 255, 255, 0.14);
+  --glass: rgba(18, 23, 43, 0.65);
+  --glass-border: rgba(255, 255, 255, 0.18);
+  --text: #ffffff;
+  --text-soft: #c9cef0;
+  --accent: #e6ff55;
+  --accent-soft: #ffc857;
+  --accent-ink: #121214;
+  --success: #5ef2c8;
+  --danger: #ffb4a8;
+  --amber: #ffc857;
 }
 
 @layer base {
   html {
-    background-color: #262624;
+    background-color: #2b3bff;
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
   }
@@ -41,8 +41,8 @@
 
   body {
     margin: 0;
-    background-color: #262624;
-    color: #faf9f5;
+    background-color: #2b3bff;
+    color: #ffffff;
     font-family: "Noto Sans", "Noto Sans Kannada", "Anek Kannada", "Nirmala UI", system-ui, sans-serif;
     font-size: 16px;
     line-height: 1.5;
@@ -98,41 +98,42 @@
   }
 
   :focus-visible {
-    outline: 2px solid #faf9f5;
-    outline-offset: 2px;
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
   }
 
   ::selection {
-    background: rgba(217, 119, 87, 0.35);
-    color: #faf9f5;
+    background: #e6ff55;
+    color: #121214;
   }
 }
 
 @layer components {
-  /* UIUX.md glass style. Keep at most two blurred layers on screen; never nest .glass. */
+  /* Wrapped glass (docs/UIUX.md) used across every screen. Keep at most two
+     blurred layers on screen; never nest .glass. */
   .glass {
-    background: rgba(27, 27, 25, 0.62);
-    border: 1px solid rgba(250, 249, 245, 0.16);
+    background: rgba(18, 23, 43, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 24px;
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     box-shadow:
-      0 24px 60px -28px rgba(0, 0, 0, 0.7),
-      inset 0 1px 0 rgba(250, 249, 245, 0.08);
+      0 24px 48px -24px rgba(18, 18, 20, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
-  /* Liquid Glass (components/ui/LiquidGlass.jsx): UIUX glass + Claude dark
-     theme tokens scoped to this surface (charcoal #262624, cream #FAF9F5,
-     coral #D97757). The distortion layer is its only backdrop blur. */
+  /* Liquid Glass (components/ui/LiquidGlass.jsx): wrapped glass over the
+     interest gradient (ink #121214 surface, white edge, lime/mint highlight).
+     The distortion layer is its only backdrop blur. */
   .lg-root {
-    --claude-bg: #262624;
-    --claude-muted: #1b1b19;
-    --claude-card-fg: #faf9f5;
-    --claude-primary: #d97757;
+    --lg-bg: #121214;
+    --lg-surface: #12172b;
+    --lg-fg: #ffffff;
+    --lg-primary: #e6ff55;
     box-shadow:
-      0 28px 64px -28px rgba(12, 8, 6, 0.82),
+      0 28px 64px -28px rgba(18, 18, 20, 0.75),
       0 6px 6px rgba(0, 0, 0, 0.22),
-      0 0 28px rgba(217, 119, 87, 0.12);
+      0 0 28px rgba(94, 242, 200, 0.1);
   }
 
   .lg-distort {
@@ -142,50 +143,32 @@
 
   .lg-tint {
     background:
-      radial-gradient(120% 140% at 0% 0%, rgba(217, 119, 87, 0.18), transparent 55%),
-      linear-gradient(150deg, rgba(38, 38, 36, 0.66), rgba(27, 27, 25, 0.66));
-    border: 1px solid rgba(250, 249, 245, 0.16);
+      radial-gradient(120% 140% at 0% 0%, rgba(94, 242, 200, 0.12), transparent 55%),
+      linear-gradient(150deg, rgba(18, 23, 43, 0.72), rgba(18, 18, 20, 0.66));
+    border: 1px solid rgba(255, 255, 255, 0.18);
   }
 
   .lg-specular {
     box-shadow:
-      inset 2px 2px 1px 0 rgba(250, 249, 245, 0.32),
-      inset -1px -1px 1px 1px rgba(217, 119, 87, 0.28);
+      inset 2px 2px 1px 0 rgba(255, 255, 255, 0.3),
+      inset -1px -1px 1px 1px rgba(230, 255, 85, 0.2);
   }
 
   /* Non-blurred surface for secondary rows, inputs, chips, dialogs, buttons. */
   .surface {
-    background: rgba(48, 48, 46, 0.86);
-    border: 1px solid rgba(250, 249, 245, 0.1);
+    background: #121214;
+    border: 1px solid rgba(255, 255, 255, 0.14);
   }
 
   .surface-soft {
-    background: rgba(27, 27, 25, 0.55);
-    border: 1px solid rgba(250, 249, 245, 0.1);
+    background: rgba(18, 18, 20, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.12);
   }
 
-  /* Spectrum theme: requested #f8f8ff -> #ffa500 -> #8a2be2 gradient (to right),
-     with the solid #8a2be2 fallback for old browsers. A warm-charcoal veil sits
-     above it so Claude cream/soft text stays at 4.5:1+ on the bright end while
-     the spectrum stays visible behind every screen. */
+  /* Wrapped page background: solid electric blue with white main text. */
   .app-bg {
-    background-color: #8a2be2;
-    background-image:
-      linear-gradient(
-        180deg,
-        rgba(27, 27, 25, 0.86) 0%,
-        rgba(27, 27, 25, 0.78) 42%,
-        rgba(27, 27, 25, 0.86) 100%
-      ),
-      -webkit-linear-gradient(to right, #f8f8ff, #ffa500, #8a2be2);
-    background-image:
-      linear-gradient(
-        180deg,
-        rgba(27, 27, 25, 0.86) 0%,
-        rgba(27, 27, 25, 0.78) 42%,
-        rgba(27, 27, 25, 0.86) 100%
-      ),
-      linear-gradient(to right, #f8f8ff, #ffa500, #8a2be2);
+    background-color: #2b3bff;
+    color: #ffffff;
   }
 
   .btn-primary {
@@ -195,20 +178,26 @@
     gap: 0.5rem;
     min-height: 48px;
     padding: 0.75rem 1.5rem;
-    border-radius: 16px;
-    background: #d97757;
-    color: #1b1b19;
-    font-weight: 700;
+    border-radius: 999px;
+    background: #e6ff55;
+    color: #121214;
+    font-weight: 800;
     line-height: 1.25;
-    transition: transform 150ms ease, filter 150ms ease, opacity 150ms ease;
+    box-shadow:
+      0 6px 0 rgba(18, 18, 20, 0.24),
+      0 12px 22px rgba(18, 18, 20, 0.24);
+    transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease, opacity 150ms ease;
   }
 
   .btn-primary:hover {
-    filter: brightness(1.06);
+    filter: brightness(1.03);
   }
 
   .btn-primary:active {
-    transform: scale(0.985);
+    transform: translateY(2px);
+    box-shadow:
+      0 4px 0 rgba(18, 18, 20, 0.24),
+      0 8px 16px rgba(18, 18, 20, 0.24);
   }
 
   .btn-primary:disabled {
@@ -223,17 +212,18 @@
     gap: 0.5rem;
     min-height: 48px;
     padding: 0.75rem 1.25rem;
-    border-radius: 16px;
-    background: rgba(250, 249, 245, 0.06);
-    border: 1px solid rgba(250, 249, 245, 0.16);
-    color: #faf9f5;
-    font-weight: 600;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #e6ff55;
+    font-weight: 700;
     line-height: 1.25;
     transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
   }
 
   .btn-secondary:hover {
-    background: rgba(250, 249, 245, 0.12);
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.3);
   }
 
   .btn-secondary:active {
@@ -241,7 +231,7 @@
   }
 
   .btn-secondary:disabled {
-    opacity: 0.4;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 
@@ -252,16 +242,16 @@
     gap: 0.5rem;
     min-height: 48px;
     padding: 0.75rem 1.25rem;
-    border-radius: 16px;
-    background: #f28b82;
-    color: #1b1b19;
-    font-weight: 700;
+    border-radius: 999px;
+    background: #ffb4a8;
+    color: #121214;
+    font-weight: 800;
     line-height: 1.25;
     transition: transform 150ms ease, filter 150ms ease, opacity 150ms ease;
   }
 
   .btn-danger:hover {
-    filter: brightness(1.05);
+    filter: brightness(1.03);
   }
 
   .btn-danger:active {
@@ -280,12 +270,12 @@
     min-height: 44px;
     min-width: 44px;
     border-radius: 999px;
-    color: #faf9f5;
+    color: #ffffff;
     transition: background 150ms ease;
   }
 
   .icon-btn:hover {
-    background: rgba(250, 249, 245, 0.1);
+    background: rgba(255, 255, 255, 0.12);
   }
 
   .chip {
@@ -296,9 +286,9 @@
     min-height: 48px;
     padding: 0.65rem 1rem;
     border-radius: 16px;
-    background: rgba(48, 48, 46, 0.86);
-    border: 1px solid rgba(250, 249, 245, 0.14);
-    color: #faf9f5;
+    background: #121214;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #ffffff;
     font-weight: 600;
     line-height: 1.25;
     text-align: center;
@@ -306,14 +296,14 @@
   }
 
   .chip:hover {
-    background: rgba(62, 62, 56, 0.92);
+    background: #1c1d24;
   }
 
   .chip[aria-pressed="true"],
   .chip[aria-checked="true"] {
-    background: rgba(217, 119, 87, 0.18);
-    border-color: #d97757;
-    color: #faf9f5;
+    background: rgba(230, 255, 85, 0.16);
+    border-color: #e6ff55;
+    color: #ffffff;
   }
 
   .field {
@@ -321,42 +311,253 @@
     min-height: 48px;
     padding: 0.75rem 1rem;
     border-radius: 16px;
-    background: rgba(27, 27, 25, 0.65);
-    border: 1px solid rgba(250, 249, 245, 0.16);
-    color: #faf9f5;
+    background: rgba(18, 18, 20, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #ffffff;
     line-height: 1.4;
   }
 
   .field::placeholder {
-    color: rgba(195, 192, 182, 0.65);
+    color: rgba(201, 206, 240, 0.7);
   }
 
   .field:focus {
-    border-color: #d97757;
+    border-color: #e6ff55;
     outline: none;
-    box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.3);
+    box-shadow: 0 0 0 2px rgba(230, 255, 85, 0.25);
   }
 
   .skeleton {
-    background: linear-gradient(90deg, rgba(250, 249, 245, 0.07) 25%, rgba(250, 249, 245, 0.14) 50%, rgba(250, 249, 245, 0.07) 75%);
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.1) 25%, rgba(255, 255, 255, 0.22) 50%, rgba(255, 255, 255, 0.1) 75%);
     background-size: 200% 100%;
     animation: shimmer 1.4s ease-in-out infinite;
     border-radius: 999px;
+  }
+
+  /* Wrapped theme Home aliases (docs/UIUX.md). Kept scoped to Home. */
+  .wrapped-home {
+    --w-bg: #2b3bff;
+    --w-lime: #e6ff55;
+    --w-ink: #121214;
+    --w-mint: #5ef2c8;
+    --w-amber: #ffc857;
+    --w-text: #ffffff;
+    --w-text-soft: #c9cef0;
+    background-color: var(--w-bg);
+    color: var(--w-text);
+  }
+
+  .wrapped-home :focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
+  }
+
+  .wrapped-nav {
+    position: sticky;
+    top: 12px;
+    z-index: 40;
+    background: var(--w-ink);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    box-shadow: 0 14px 32px rgba(18, 18, 20, 0.28);
+  }
+
+  .wrapped-headline {
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-size: clamp(2.5rem, 11.5vw, 3.5rem);
+    line-height: 1.02;
+  }
+
+  .wrapped-headline-lime {
+    color: var(--w-lime);
+  }
+
+  html[lang="kn"] .wrapped-headline {
+    letter-spacing: 0;
+    font-size: clamp(2.05rem, 9.2vw, 2.9rem);
+    line-height: 1.35;
+  }
+
+  .wrapped-glass {
+    background: rgba(18, 23, 43, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 24px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow:
+      0 24px 48px -24px rgba(18, 18, 20, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .wrapped-info {
+    background: var(--w-ink);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 24px;
+    color: var(--w-text);
+    box-shadow: 0 14px 30px -18px rgba(18, 18, 20, 0.6);
+  }
+
+  .wrapped-info--amber {
+    border-color: rgba(255, 200, 87, 0.45);
+  }
+
+  .wrapped-pill-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 56px;
+    padding: 0.85rem 1.5rem;
+    border-radius: 999px;
+    background: var(--w-lime);
+    color: var(--w-ink);
+    font-weight: 800;
+    font-size: 1.125rem;
+    line-height: 1.2;
+    box-shadow:
+      0 8px 0 rgba(18, 18, 20, 0.28),
+      0 14px 24px rgba(18, 18, 20, 0.28);
+    transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+  }
+
+  .wrapped-pill-btn:hover {
+    filter: brightness(1.03);
+  }
+
+  .wrapped-pill-btn:active {
+    transform: translateY(2px);
+    box-shadow:
+      0 5px 0 rgba(18, 18, 20, 0.28),
+      0 10px 18px rgba(18, 18, 20, 0.28);
+  }
+
+  .wrapped-pill-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .wrapped-pill-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    padding: 0 0.95rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--w-lime);
+    font-weight: 700;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: background 150ms ease;
+  }
+
+  .wrapped-pill-secondary:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .wrapped-deck {
+    position: relative;
+    isolation: isolate;
+    padding-bottom: 26px;
+  }
+
+  .wrapped-deck-link {
+    position: relative;
+    display: block;
+    border-radius: 24px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .wrapped-deck-card {
+    border-radius: 24px;
+    overflow: hidden;
+  }
+
+  .wrapped-deck-front {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 300px;
+    /* Opaque glass-look surface: keeps the fanned back cards from bleeding through. */
+    background: linear-gradient(155deg, #27346f 0%, #1a2244 52%, #121214 100%);
+    border-color: rgba(255, 255, 255, 0.24);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: transform 180ms ease;
+  }
+
+  .wrapped-deck-link:hover .wrapped-deck-front {
+    transform: translateY(-2px);
+  }
+
+  .wrapped-deck-link:active .wrapped-deck-front {
+    transform: translateY(1px);
+  }
+
+  .wrapped-deck-back {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 36px -20px rgba(18, 18, 20, 0.65);
+  }
+
+  .wrapped-deck-back--1 {
+    z-index: 2;
+    background: linear-gradient(150deg, #1f5148 0%, #121214 68%);
+    transform: translate3d(-12px, 13px, 0) rotate(-4.5deg) scale(0.94);
+  }
+
+  .wrapped-deck-back--2 {
+    z-index: 1;
+    background: linear-gradient(150deg, #5a4318 0%, #121214 68%);
+    transform: translate3d(12px, 24px, 0) rotate(4.5deg) scale(0.88);
+  }
+
+  .wrapped-card-headline {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+  }
+
+  .wrapped-skeleton {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 25%, rgba(255, 255, 255, 0.34) 50%, rgba(255, 255, 255, 0.16) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+    border-radius: 999px;
+  }
+
+  .wrapped-pill-skeleton {
+    border-radius: 999px;
+    background: rgba(230, 255, 85, 0.35);
   }
 }
 
 /* UIUX.md fallback: no backdrop-filter support (e.g. older phones). */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass {
-    background: #262624;
+    background: #121214;
   }
 
   .lg-tint {
-    background: var(--claude-bg, #262624);
+    background: var(--lg-bg, #121214);
   }
 
   .lg-distort {
     display: none;
+  }
+
+  .wrapped-glass {
+    background: #121214;
   }
 }
 
@@ -396,6 +597,20 @@
 
   .liquid-glass-interactive:hover,
   .liquid-glass-interactive:active {
+    transform: none;
+  }
+
+  .wrapped-deck-back {
+    opacity: 0;
+    transform: none;
+  }
+
+  .wrapped-deck-link:hover .wrapped-deck-front,
+  .wrapped-deck-link:active .wrapped-deck-front,
+  .wrapped-pill-btn:active,
+  .btn-primary:active,
+  .btn-secondary:active,
+  .btn-danger:active {
     transform: none;
   }
 }

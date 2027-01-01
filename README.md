@@ -56,8 +56,8 @@ niyam/
 ## Frontend Stack
 
 - **PWA**: React, Vite, Tailwind, Framer Motion
-- **Theme**: Claude dark UI (`21st.dev/@serafimcloud/themes/claude`) over the Spectrum app-background gradient (`linear-gradient(to right, #f8f8ff, #ffa500, #8a2be2)`, fallback `#8a2be2`, with a dark readability veil) — cream text, coral `#D97757` accent; no navy blue (tokens in `docs/UIUX.md`).
-- **UI primitives**: `frontend/src/components/` (`GlassCard`, `StageBadge`, `RuleTrack`) and `src/components/ui/` — adapted 21st.dev components in JSX: `LiquidGlass.jsx` (Home hero, Story card, Detail header, End card) and `ImageStreamHero.jsx` (Home hero backdrop with local `/stream/*.svg` Claude-toned tiles, no remote photos).
+- **Theme**: Wrapped electric-blue UI across every screen (`#2B3BFF` page background, `#121214` ink, `#E6FF55` lime primary pills, `#5EF2C8` mint, `#FFC857` amber, white main text; `#C9CEF0` secondary text on dark surfaces only; tokens in `docs/UIUX.md`).
+- **UI primitives**: `frontend/src/components/` (`GlassCard`, `StageBadge`, `RuleTrack`, `Brand`) and `src/components/ui/` — adapted 21st.dev components in JSX: `LiquidGlass.jsx` (Story card, Detail card, End card, wrapped ink/navy tint) and unused `ImageStreamHero.jsx` with local `/stream/*.svg` wrapped-toned tiles, no remote photos.
 
 ## Getting Started
 

@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Depends, Header, Query
 from typing import List, Optional
 
 from models.schemas import RecapToday, RecapSummary, CardInRecap, CardEvent
+from services.source_names import resolve_source_names
 from services.supabase_client import get_supabase_admin
 
 router = APIRouter(prefix="/api/v1", tags=["recaps"])
@@ -16,7 +17,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 CARD_EMBED = (
     "*, card_text(*), "
-    "card_sources(item_id, items(id, url, title, affects_you_reason, affected_profiles))"
+    "card_sources(item_id, items(id, url, title, source_id, affects_you_reason, affected_profiles))"
 )
 RECAP_EMBED = "*, users(language, profile)"
 
@@ -82,6 +83,12 @@ def _recap_payload(supabase, recap: dict) -> dict:
         .in_("id", card_ids).eq("status", "published").execute().data or []
     )
     cards_by_id = {row["id"]: row for row in rows}
+    linked_items = [
+        rel.get("items") or {}
+        for row in rows
+        for rel in (row.get("card_sources") or [])
+    ]
+    source_names = resolve_source_names(supabase, linked_items)
 
     cards = []
     for card_id in card_ids:
@@ -97,14 +104,15 @@ def _recap_payload(supabase, recap: dict) -> dict:
             item = rel.get("items") or {}
             if not item:
                 continue
-            source_list.append({"name": item.get("title") or "Source", "url": item.get("url") or ""})
+            source_name = source_names.get(item.get("source_id")) or "Source"
+            source_list.append({"name": source_name, "url": item.get("url") or ""})
             if reason is None and item.get("affects_you_reason"):
                 reason = item["affects_you_reason"]
             affected_profiles.update(item.get("affected_profiles") or [])
 
         cards.append(CardInRecap(
             id=card["id"],
-            interest=card.get("interest", "rules"),
+            interest=card.get("interest", "general"),
             region=card.get("region", "central"),
             stage=card["stage"],
             headline=text["headline"] if text else "",

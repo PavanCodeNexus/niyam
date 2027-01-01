@@ -85,11 +85,11 @@ export default function EndScreen() {
             className="pointer-events-none absolute -inset-x-3 -top-8 bottom-6 rounded-[40px]"
             style={{
               background:
-                'radial-gradient(62% 58% at 50% 4%, rgba(217, 119, 87, 0.34), rgba(217, 119, 87, 0) 72%)',
+                'radial-gradient(62% 58% at 50% 4%, rgba(230, 255, 85, 0.22), rgba(230, 255, 85, 0) 72%)',
             }}
           />
           <LiquidGlass contentClassName="p-7 text-center">
-            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#D97757]/20 text-[#D97757]">
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#5EF2C8]/15 text-[#5EF2C8]">
               <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
             </div>
 

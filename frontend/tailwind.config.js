@@ -4,20 +4,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Claude dark theme tokens (docs/UIUX.md).
-        bg: '#262624',
-        ink: '#1B1B19',
-        surface: '#30302E',
-        line: '#3E3E38',
-        glass: 'rgba(27, 27, 25, 0.62)',
-        'glass-border': 'rgba(250, 249, 245, 0.16)',
-        text: '#FAF9F5',
-        'text-soft': '#C3C0B6',
-        accent: '#D97757',
-        'accent-soft': '#F0A58C',
-        success: '#9FCB9A',
-        danger: '#F2A28A',
-        amber: { DEFAULT: '#E7B36A' },
+        // Wrapped theme tokens (docs/UIUX.md) used across every screen.
+        bg: '#2B3BFF',
+        ink: '#121214',
+        surface: '#121214',
+        line: '#2A2D47',
+        glass: 'rgba(18, 23, 43, 0.65)',
+        'glass-border': 'rgba(255, 255, 255, 0.18)',
+        text: '#FFFFFF',
+        'text-soft': '#C9CEF0',
+        accent: '#E6FF55',
+        'accent-soft': '#FFC857',
+        success: '#5EF2C8',
+        danger: '#FFB4A8',
+        amber: { DEFAULT: '#FFC857' },
       },
       fontFamily: {
         sans: ['"Noto Sans"', '"Noto Sans Kannada"', '"Nirmala UI"', 'system-ui', 'sans-serif'],

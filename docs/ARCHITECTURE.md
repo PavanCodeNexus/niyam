@@ -21,23 +21,76 @@ flowchart TD
 
 - Rule items need review before publishing.
 - Other news publishes as headline, short summary and link.
+- LLM workers default to Gemini when `GEMINI_API_KEY` is set, otherwise Groq (`CLASSIFIER_PROVIDER` overrides).
+
+### Rule scope (classification)
+- The classifier emits `rule_change` alongside `interest`. `rule_change` is true
+  only when an item creates or changes a public obligation, right, fee, fine,
+  deadline or scheme. Reports, achievements, sales figures, statistics,
+  rankings, speeches, statements, event coverage, police operations, project
+  approvals, exam schedules/postponements and school closure orders are
+  non-rules. Non-rules use `general` by default, with `politics`, `sports`,
+  `tech` and `entertainment` for their specific topics.
+- `general` is the selectable catch-all topic for non-rule government news and
+  replaces the old `politics` fallback. `politics` stays for elections, parties,
+  Parliament/legislature proceedings, budgets and political statements.
+- Exam date/schedule changes and school closures/holidays are not rules. They
+  are server-assigned `interest = alerts`, `rule_change = false`, with
+  `affected_profiles = ["student"]`, and publish directly (no admin review).
+  Alerts are not a selectable user interest; the notifier automatically shows
+  them to users with `profile = student`.
+- `interest = rules` is only valid when `rule_change` is true. A guard in
+  `normalize_classification` moves any output with `rule_change=false` and
+  `interest=rules` to `general`, so contradictory model output cannot create a
+  rule card.
+- Topic precedence: an item primarily about tech, sports or entertainment keeps
+  that topic even when it changes a rule, fee or scheme (for example
+  entertainment tax, startup tax holiday, EV subsidy, film shooting
+  permissions or a sports scholarship). `rules` covers cross-cutting public
+  rules, obligations and schemes. Stage labels follow the text: a draft or
+  policy released for comments is `reported` (not `proposed`), an explicitly
+  proposed bill/proposal is `proposed`, a described/announced scheme or benefit
+  is `announced`, and wording such as updated, revised, reduced, extended,
+  simplified or changed maps to `changed`. Exam center/venue changes are not
+  student alerts (alerts are only exam date/timing changes and school closures).
+- The 30-case classification eval is labelled against this rubric and passes
+  source context; `evals/test_classification.py` uses the configured provider.
+- Scope is Central government + Karnataka only. The classifier emits `in_scope`;
+  a deterministic guard catches obvious Mumbai/Noida/Delhi-local and other-state
+  government stories. Out-of-scope items are marked `items.in_scope = false`
+  and are never summarized into cards; the notifier also excludes any legacy
+  card linked to an out-of-scope item.
+- Only `rules` cards carry a lifecycle stage badge or rule track in the UI.
+  Non-rule cards, including `alerts`, show only their interest label (alerts use
+  a highlighted "Alerts" label badge) and never show a stage badge or rule track.
+- Labelled rule-vs-non-rule/scope cases live in
+  `evals/rule_scope_evaluation_set.json` (includes the KVIC sales-report case,
+  student alerts and out-of-scope examples), with the live runner
+  `evals/test_rule_scope.py` and unit tests in
+  `workers/tests/test_classification.py`.
+
+### Source names in recaps and card detail
+- `sources[].name` in recap and card detail payloads is resolved from the
+  `sources` table via the linked item's `source_id`
+  (`backend/services/source_names.py`). It is the publication name, never the
+  scraped item title.
 
 ## Notification logic
 1. A timer runs every 5 minutes.
 2. It finds users whose reading time is due and not yet sent today.
-3. It picks up to 5 unseen items: affected rules first, then other rules, then interests.
-4. It saves the recap and sends the push.
+3. It picks up to 5 unseen in-scope items: student alerts (only for `profile = student`), then affected rules, then other rules, then cards matching the user's interests (`rules`, `general`, `politics`, `sports`, `tech`, `entertainment`).
+4. It saves the recap and sends the push in the user's language (English/Kannada).
 
-A unique key on (user, date) stops duplicate notifications.
+A unique key on (user, date) stops duplicate notifications. Expired push subscriptions (HTTP 404/410) are removed.
 
 ## Data model
 | Table | Main fields |
 |---|---|
 | users | id, token_hash, language, profile, read_time, push_subscription |
-| interests | user_id, name |
+| interests | user_id, name (`rules`, `general`, `politics`, `sports`, `tech`, `entertainment`; `alerts` is server-assigned, not selectable) |
 | sources | id, name, url, type, last_ok_at |
-| items | id, source_id, url_hash, title, excerpt, published_at, embedding |
-| cards | id, interest, region, stage, affects, effective_date, status |
+| items | id, source_id, url_hash, title, excerpt, published_at, embedding, in_scope |
+| cards | id, interest (`rules`, `general`, `politics`, `sports`, `tech`, `entertainment`, `alerts`), region, stage, affects, effective_date, status |
 | card_text | card_id, language, headline, summary, action |
 | card_sources | card_id, item_id |
 | card_history | card_id, old_stage, new_stage, changed_at |
@@ -50,11 +103,12 @@ A unique key on (user, date) stops duplicate notifications.
 ## Folder structure
 ```
 niyam/
-  web/        # PWA
-  api/        # FastAPI
+  frontend/   # PWA
+  backend/    # FastAPI
   workers/    # collector, processor, notifier
   infra/      # AWS setup
   supabase/   # SQL migrations and seed data
-  evals/      # labelled rules
+  database/   # schema/seed files
+  evals/      # labelled rules and classification evals
   docs/
 ```

@@ -4,6 +4,12 @@ Base path: `/api/v1`. JSON only. Users send `Authorization: Bearer <device_token
 
 Clients use this API only, not the Supabase Data API.
 
+Selectable user interests are `rules`, `general`, `politics`, `sports`, `tech`
+and `entertainment`. `alerts` is server-assigned for students (exam date
+changes and school closures) and is rejected if sent in `interests`. Card
+payloads may return `interest` as `general` or `alerts`; alerts never carry a
+stage badge in the UI.
+
 | Method | Path | Purpose |
 |---|---|---|
 | POST | /users | Create anonymous user, returns token |

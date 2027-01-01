@@ -142,7 +142,7 @@ export default function Detail() {
         type="button"
         onClick={handleBack}
         aria-label={t('back')}
-        className="icon-btn border border-white/10 bg-white/[0.06]"
+        className="icon-btn border border-white/20 bg-white/10"
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
       </button>
@@ -160,7 +160,7 @@ export default function Detail() {
             <div className="mt-4">
               <SkeletonCard lines={3} />
             </div>
-            <p className="mt-4 text-center text-sm text-text-soft">{t('loading')}</p>
+            <p className="mt-4 text-center text-sm text-white">{t('loading')}</p>
           </div>
         </div>
       </div>
@@ -197,7 +197,7 @@ export default function Detail() {
   const showReason = language === 'en' && card.affects !== 'no' && Boolean(card.reason);
   const sources = card.sources || [];
   const history = card.history || [];
-  const hasRuleTrack = RULE_STAGES.includes(card.stage);
+  const hasRuleTrack = card.interest === 'rules' && RULE_STAGES.includes(card.stage);
 
   return (
     <div className="app-bg min-h-[100dvh] px-4 pb-12 pt-4">
@@ -214,7 +214,12 @@ export default function Detail() {
           <div className="rounded-[24px]" style={{ background: interestGradient(card.interest) }}>
             <LiquidGlass contentClassName="p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
-                <StageBadge stage={card.stage} />
+                {card.interest === 'rules' && <StageBadge stage={card.stage} />}
+                {card.interest === 'alerts' && (
+                  <span className="inline-flex items-center rounded-full border border-[#FFC857]/50 bg-[#FFC857]/15 px-2.5 py-1 text-xs font-bold leading-none text-[#FFC857]">
+                    {t('interest_alerts')}
+                  </span>
+                )}
                 <span className="text-sm font-medium text-text-soft">
                   {t(`region_${card.region || 'central'}`)}
                 </span>
@@ -268,7 +273,7 @@ export default function Detail() {
                   {t('detail_rule_progress')}
                 </h3>
                 {hasRuleTrack && (
-                  <div className="mt-3 rounded-2xl border border-white/[0.06] bg-black/25 px-3 pb-2.5 pt-3">
+                  <div className="mt-3 rounded-2xl border border-white/10 bg-[#121214]/50 px-3 pb-2.5 pt-3">
                     <RuleTrack stage={card.stage} />
                   </div>
                 )}
@@ -447,7 +452,7 @@ export default function Detail() {
             </section>
           </GlassCard>
 
-          <p className="mt-5 flex items-start justify-center gap-1.5 px-4 text-center text-sm leading-relaxed text-text-soft">
+          <p className="mt-5 flex items-start justify-center gap-1.5 px-4 text-center text-sm leading-relaxed text-white">
             <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t('detail_disclaimer')}</span>
           </p>

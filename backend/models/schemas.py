@@ -7,6 +7,10 @@ from pydantic import BaseModel, Field, field_validator
 from typing import List, Optional, Literal
 from datetime import time, date
 
+# Selectable user interests. "alerts" is server-assigned and auto-shown to
+# student profiles, so users cannot save it as an interest.
+VALID_USER_INTERESTS = {"rules", "general", "politics", "sports", "tech", "entertainment"}
+
 
 # --- Users ---
 
@@ -34,9 +38,8 @@ class UserCreate(BaseModel):
     @field_validator("interests")
     @classmethod
     def validate_interests(cls, v):
-        valid = {"rules", "politics", "sports", "tech", "entertainment"}
         for interest in v:
-            if interest not in valid:
+            if interest not in VALID_USER_INTERESTS:
                 raise ValueError(f"Invalid interest: {interest}")
         return v
 
@@ -61,10 +64,9 @@ class UserUpdate(BaseModel):
     def validate_interests(cls, v):
         if v is None:
             return v
-        valid = {"rules", "politics", "sports", "tech", "entertainment"}
         seen = []
         for interest in v:
-            if interest not in valid:
+            if interest not in VALID_USER_INTERESTS:
                 raise ValueError(f"Invalid interest: {interest}")
             if interest not in seen:
                 seen.append(interest)
@@ -82,7 +84,7 @@ class PushSubscription(BaseModel):
 
 class CardInRecap(BaseModel):
     id: str
-    interest: str = "rules"
+    interest: str = "general"
     region: str = "central"
     stage: str
     headline: str

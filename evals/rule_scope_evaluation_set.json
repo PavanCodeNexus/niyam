@@ -1,0 +1,167 @@
+{
+  "description": "Labelled rule-vs-non-rule/scope examples (18 cases): 6 rule changes, 7 non-rule in-scope reports/explainers, 3 student alerts (one out-of-scope) and 3 out-of-scope items.",
+  "cases": [
+    {
+      "id": "scope_001",
+      "title": "KVIC records over ₹32,505 Crore in Khadi Sales between 2021-22 to 2025-26; Supports over 5 lakh artisans under Khadi Vikas Yojana",
+      "excerpt": "",
+      "source": "PIB Bengaluru (Karnataka)",
+      "in_scope": true,
+      "is_rule": false,
+      "expected_interest": "general"
+    },
+    {
+      "id": "scope_002",
+      "title": "Prime Minister shares an article on tribal empowerment and development",
+      "excerpt": "",
+      "source": "Press Information Bureau (PIB)",
+      "in_scope": true,
+      "is_rule": false,
+      "expected_interest": "general"
+    },
+    {
+      "id": "scope_003",
+      "title": "India’s Agriculture Growth Surpasses Green Revolution, Rice Production Overtakes China: Shah",
+      "excerpt": "",
+      "source": "Press Information Bureau (PIB)",
+      "in_scope": true,
+      "is_rule": false,
+      "expected_interest": "general"
+    },
+    {
+      "id": "scope_004",
+      "title": "Rajasthan Records Highest Admissions Under Right To Education Act, Manipur Lowest",
+      "excerpt": "A total of 12,14,762 students were admitted under the RTE Act in Rajasthan.",
+      "source": "NDTV - India News",
+      "in_scope": true,
+      "is_rule": false,
+      "expected_interest": "general"
+    },
+    {
+      "id": "scope_005",
+      "title": "Chickballapur police return stolen properties to owners; 480 lost mobiles recovered",
+      "excerpt": "",
+      "source": "The Hindu - Karnataka",
+      "in_scope": true,
+      "is_rule": false,
+      "expected_interest": "general"
+    },
+    {
+      "id": "scope_006",
+      "title": "Government Makes 281 Akashvani Channels Available on NewsOnAir and WAVES OTT Apps to Expand Reach",
+      "excerpt": "",
+      "source": "PIB Bengaluru (Karnataka)",
+      "in_scope": true,
+      "is_rule": false,
+      "expected_interest": "tech"
+    },
+    {
+      "id": "scope_007",
+      "title": "Helmet mandatory for all two-wheeler riders in Karnataka",
+      "excerpt": "The Karnataka government has made helmets mandatory for both rider and pillion on all two-wheelers effective from next month.",
+      "source": "Karnataka Transport Department",
+      "in_scope": true,
+      "is_rule": true,
+      "expected_interest": "rules"
+    },
+    {
+      "id": "scope_008",
+      "title": "New traffic fine structure proposed",
+      "excerpt": "The Ministry of Road Transport has proposed increased fines for traffic violations.",
+      "source": "MoRTH",
+      "in_scope": true,
+      "is_rule": true,
+      "expected_interest": "rules"
+    },
+    {
+      "id": "scope_009",
+      "title": "Post-matric scholarship application deadline extended by 15 days",
+      "excerpt": "The last date for post-matric scholarship applications has been extended by 15 days.",
+      "source": "Ministry of Education",
+      "in_scope": true,
+      "is_rule": true,
+      "expected_interest": "rules"
+    },
+    {
+      "id": "scope_010",
+      "title": "Two-wheeler insurance made mandatory",
+      "excerpt": "Third-party insurance is now mandatory for all two-wheelers under the Motor Vehicles Act.",
+      "source": "MoRTH",
+      "in_scope": true,
+      "is_rule": true,
+      "expected_interest": "rules"
+    },
+    {
+      "id": "scope_011",
+      "title": "Karnataka revises rural quota rules for professional courses, introduces separate reservation",
+      "excerpt": "Professional course admissions: Karnataka revises rural quota rules and introduces a separate reservation for rural government school students.",
+      "source": "Karnataka Education Department",
+      "in_scope": true,
+      "is_rule": true,
+      "expected_interest": "rules"
+    },
+    {
+      "id": "scope_012",
+      "title": "Government withdraws helmet exemption rule for two-wheeler riders",
+      "excerpt": "The state transport department has withdrawn the exemption from wearing helmets for certain two-wheeler riders.",
+      "source": "Karnataka Transport Department",
+      "in_scope": true,
+      "is_rule": true,
+      "expected_interest": "rules"
+    },
+    {
+      "id": "scope_013",
+      "title": "Schools Closed Up To Class 8 In Noida For A Week Due To Severe Cold",
+      "excerpt": "Noida schools closed: The District Basic Education Officer issued an order in this regard on Wednesday.",
+      "source": "NDTV - India News",
+      "in_scope": false,
+      "is_rule": false,
+      "expected_interest": "alerts"
+    },
+    {
+      "id": "scope_014",
+      "title": "Karnataka teacher recruitment 2027: Exam postponed to February 15 as government plans changes to eligibility rules",
+      "excerpt": "",
+      "source": "Education Times",
+      "in_scope": true,
+      "is_rule": false,
+      "expected_interest": "alerts"
+    },
+    {
+      "id": "scope_015",
+      "title": "Mumbai New Year Traffic Advisory: Check Road Closures, Diversions And No-Parking Zones",
+      "excerpt": "Mumbai traffic advisory: Temporary road closures and vehicle restrictions announced.",
+      "source": "NDTV - India News",
+      "in_scope": false,
+      "is_rule": false,
+      "expected_interest": "general"
+    },
+    {
+      "id": "scope_016",
+      "title": "Karnataka schools closed tomorrow due to heavy rain",
+      "excerpt": "The Karnataka Education Department has declared a holiday for all schools in Bengaluru.",
+      "source": "Karnataka Education Department",
+      "in_scope": true,
+      "is_rule": false,
+      "expected_interest": "alerts"
+    },
+    {
+      "id": "scope_017",
+      "title": "After Assam's Chutia Community Erupts In Anger, Youth Congress 'Regrets' X Post, Blames BJP",
+      "excerpt": "Chutiya community members protesting at the Congress office in Guwahati.",
+      "source": "NDTV - India News",
+      "in_scope": false,
+      "is_rule": false,
+      "expected_interest": "politics"
+    },
+    {
+      "id": "scope_018",
+      "title": "\"Would Contest Against Him If Given Chance\": Mohammed Shami's Estranged Wife",
+      "excerpt": "Hasin Jahan has publicly accused the cricketer and his family of domestic violence.",
+      "source": "NDTV - India News",
+      "in_scope": true,
+      "is_rule": false,
+      "expected_interest": "sports"
+    }
+  ]
+}

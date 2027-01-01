@@ -7,8 +7,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#8a2be2",
-  "theme_color": "#8a2be2",
+  "background_color": "#2B3BFF",
+  "theme_color": "#2B3BFF",
   "orientation": "portrait",
   "categories": ["news", "government", "education"],
   "icons": [

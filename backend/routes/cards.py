@@ -7,13 +7,14 @@ from fastapi import APIRouter, HTTPException, Depends, Header
 from typing import List, Optional
 
 from models.schemas import CardDetail, CardReport
+from services.source_names import resolve_source_names
 from services.supabase_client import get_supabase_admin
 
 router = APIRouter(prefix="/api/v1", tags=["cards"])
 
 CARD_DETAIL_EMBED = (
     "*, card_text(*), "
-    "card_sources(item_id, items(id, url, title, affects_you_reason, affected_profiles)), "
+    "card_sources(item_id, items(id, url, title, source_id, affects_you_reason, affected_profiles)), "
     "card_history(*)"
 )
 
@@ -65,14 +66,20 @@ async def get_card(card_id: str, user_id: str = Depends(verify_token)):
     user_profile = user_row.get("profile")
     text = _text_for(card, language)
 
+    card_items = [
+        (rel.get("items") or {})
+        for rel in (card.get("card_sources") or [])
+    ]
+    source_names = resolve_source_names(supabase, card_items)
+
     sources = []
     reason = None
     affected_profiles = set()
-    for rel in card.get("card_sources") or []:
-        item = rel.get("items") or {}
+    for item in card_items:
         if not item:
             continue
-        sources.append({"name": item.get("title") or "Source", "url": item.get("url") or ""})
+        source_name = source_names.get(item.get("source_id")) or "Source"
+        sources.append({"name": source_name, "url": item.get("url") or ""})
         if reason is None and item.get("affects_you_reason"):
             reason = item["affects_you_reason"]
         affected_profiles.update(item.get("affected_profiles") or [])

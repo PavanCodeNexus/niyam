@@ -459,7 +459,7 @@ export default function Story() {
       type="button"
       onClick={closeStory}
       aria-label={t('story_close')}
-      className="icon-btn shrink-0 border border-white/10 bg-white/[0.06]"
+      className="icon-btn shrink-0 border border-white/20 bg-white/10"
     >
       <X className="h-5 w-5" aria-hidden="true" />
     </button>
@@ -479,7 +479,7 @@ export default function Story() {
           </div>
           <div className="flex flex-1 flex-col justify-center py-8" role="status">
             <SkeletonCard lines={4} />
-            <p className="mt-4 text-center text-sm text-text-soft">{t('story_loading')}</p>
+            <p className="mt-4 text-center text-sm text-white">{t('story_loading')}</p>
           </div>
         </div>
       </div>
@@ -558,7 +558,7 @@ export default function Story() {
                 key={card.id}
                 aria-hidden="true"
                 className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-                  i < index ? 'bg-white/90' : i === index ? 'bg-accent' : 'bg-white/20'
+                  i < index ? 'bg-white/90' : i === index ? 'bg-accent' : 'bg-white/25'
                 }`}
               />
             ))}
@@ -566,7 +566,7 @@ export default function Story() {
           {closeButton}
         </div>
 
-        <p className="mt-3 text-center text-sm font-medium text-text-soft">{dateLabel}</p>
+        <p className="mt-3 text-center text-sm font-medium text-white">{dateLabel}</p>
 
         {showingCached && (
           <div className="mt-3">
@@ -598,7 +598,12 @@ export default function Story() {
               >
                 <LiquidGlass contentClassName="flex min-h-[400px] flex-col p-5 sm:p-6">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
-                    <StageBadge stage={current.stage} />
+                    {current.interest === 'rules' && <StageBadge stage={current.stage} />}
+                    {current.interest === 'alerts' && (
+                      <span className="inline-flex items-center rounded-full border border-[#FFC857]/50 bg-[#FFC857]/15 px-2.5 py-1 text-xs font-bold leading-none text-[#FFC857]">
+                        {t('interest_alerts')}
+                      </span>
+                    )}
                     <span className="text-sm font-medium text-text-soft">
                       {t(`region_${current.region || 'central'}`)}
                     </span>
@@ -631,10 +636,12 @@ export default function Story() {
                     </div>
                   </div>
 
-                  <RuleTrack
-                    stage={current.stage}
-                    className="mt-5 rounded-2xl border border-white/[0.06] bg-black/25 px-3 pb-2.5 pt-3"
-                  />
+                  {current.interest === 'rules' && (
+                    <RuleTrack
+                      stage={current.stage}
+                      className="mt-5 rounded-2xl border border-white/10 bg-[#121214]/50 px-3 pb-2.5 pt-3"
+                    />
+                  )}
 
                   <div className="min-h-[16px] flex-1" />
 
@@ -771,10 +778,10 @@ export default function Story() {
             </button>
           </div>
 
-          <p className="mt-3 text-center text-xs text-text-soft">
+          <p className="mt-3 text-center text-xs text-white">
             {t('story_tap_hint')} · {t('story_hold_hint')}
           </p>
-          <p className="mt-1 hidden text-center text-xs text-text-soft/70 sm:block">
+          <p className="mt-1 hidden text-center text-xs text-white sm:block">
             {t('story_keys_hint')}
           </p>
         </div>

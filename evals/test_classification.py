@@ -9,13 +9,8 @@ import os
 import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from workers.processor_classify import classify_item, ClassificationOutput
+from workers.processor_classify import classify_item, create_client
 from workers.shared.supabase_client import get_supabase_admin
-
-try:
-    from groq import Groq
-except ImportError:
-    Groq = None
 
 EVAL_FILE = os.path.join(os.path.dirname(__file__), "30_rules_evaluation_set.json")
 
@@ -26,14 +21,21 @@ def run_evaluation():
         eval_set = json.load(f)
 
     rules = eval_set["rules"]
-    client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+    provider, client = create_client()
+    print(f"Provider: {provider}")
 
     correct = 0
     failed = 0
     results = []
 
     for rule in rules:
-        classification = classify_item(client, rule["title"], rule["excerpt"])
+        classification = classify_item(
+            client,
+            rule["title"],
+            rule["excerpt"],
+            source=rule.get("source"),
+            provider=provider,
+        )
 
         if classification is None:
             failed += 1

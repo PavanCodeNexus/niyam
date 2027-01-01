@@ -165,7 +165,7 @@ export default function App() {
     <AppContext.Provider value={value}>
       <BrowserRouter>
         <ScrollToTop />
-        <div className="min-h-[100dvh] bg-[#262624] text-white">
+        <div className="min-h-[100dvh] bg-[#2B3BFF] text-white">
           <AppRoutes />
         </div>
       </BrowserRouter>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertTriangle,
   BellRing,
   CalendarDays,
   CheckCircle2,
@@ -10,7 +11,6 @@ import {
   Play,
   RefreshCw,
   Settings as SettingsIcon,
-  AlertTriangle,
 } from 'lucide-react';
 
 import { useApp } from '../App';
@@ -18,23 +18,93 @@ import { api } from '../lib/api';
 import { formatDate, normalizeReadTime, todayIST } from '../lib/dates';
 import { getPushStatus } from '../lib/push';
 import { getLastRecap, saveLastRecap } from '../lib/storage';
-import Brand from './Brand';
-import GlassCard from './GlassCard';
-import ImageStreamHero from './ui/ImageStreamHero';
-import LiquidGlass from './ui/LiquidGlass';
 import OfflineBanner from './OfflineBanner';
-import { SkeletonCard } from './States';
+import WrappedFanDeck from './home/WrappedFanDeck';
 
-// Local Claude-toned tiles for the Image Stream Hero corridor (offline-cached,
-// no remote photos). They mirror the recap interests plus the completion card.
-const STREAM_IMAGES = [
-  { src: '/stream/rules.svg' },
-  { src: '/stream/politics.svg' },
-  { src: '/stream/sports.svg' },
-  { src: '/stream/tech.svg' },
-  { src: '/stream/entertainment.svg' },
-  { src: '/stream/milestone.svg' },
-];
+function ReadingTimeBox({ readingTime, t }) {
+  return (
+    <div className="wrapped-info mt-4 flex items-center gap-3 py-3 pl-4 pr-2">
+      <span
+        aria-hidden="true"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#5EF2C8]/15 text-[#5EF2C8]"
+      >
+        <Clock3 className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-medium leading-tight text-[#C9CEF0]">{t('home_reading_time')}</p>
+        <p className="text-base font-extrabold leading-snug text-white">{readingTime} IST</p>
+      </div>
+      <Link to="/settings" className="wrapped-pill-secondary">
+        {t('home_change')}
+      </Link>
+    </div>
+  );
+}
+
+function PushHint({ t }) {
+  return (
+    <div className="wrapped-info wrapped-info--amber mt-4 flex items-start gap-3 px-4 py-3.5">
+      <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-[#FFC857]" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm leading-relaxed text-white">{t('notifications_off_hint')}</p>
+        <Link
+          to="/settings#notifications"
+          className="mt-1 inline-flex min-h-[44px] items-center text-sm font-bold text-[#FFC857] underline-offset-4 hover:underline"
+        >
+          {t('settings')}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function PastRecaps({ items, language, t }) {
+  if (!items.length) return null;
+  return (
+    <section className="mt-8" aria-labelledby="past-recaps-heading">
+      <h2 id="past-recaps-heading" className="mb-3 font-display text-[22px] font-bold text-white">
+        {t('home_past')}
+      </h2>
+      <div className="wrapped-glass overflow-hidden">
+        <ul className="divide-y divide-white/10">
+          {items.map((item) => {
+            const readable = formatDate(item.date, language, {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+            });
+            return (
+              <li key={item.id}>
+                <Link
+                  to={`/story?date=${encodeURIComponent(item.date)}`}
+                  aria-label={t('home_open_past_aria', { date: readable })}
+                  className="flex min-h-[64px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.06]"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#5EF2C8]/15 text-[#5EF2C8]"
+                  >
+                    <CalendarDays className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-base font-bold text-white">{readable}</span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-sm text-[#C9CEF0]">
+                      {item.completed_at && (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#5EF2C8]" aria-hidden="true" />
+                      )}
+                      {t('home_past_cards', { count: item.card_count })}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-[#C9CEF0]" aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
 export default function Home() {
   const { user, t, language, online } = useApp();
@@ -146,14 +216,28 @@ export default function Home() {
   const playTo = showingCached && today?.date ? `/story?date=${today.date}` : '/story';
 
   return (
-    <div className="app-bg min-h-[100dvh] px-4 pb-12 pt-5">
+    <div className="wrapped-home min-h-[100dvh] px-4 pb-12 pt-4">
       <div className="mx-auto w-full max-w-md">
-        <header className="flex items-center justify-between gap-3">
-          <Brand />
+        <header className="wrapped-nav flex items-center justify-between gap-3 py-1.5 pl-3 pr-1.5">
+          <Link
+            to="/"
+            aria-label={t('app_name')}
+            className="flex min-h-[44px] items-center gap-2.5 rounded-full pr-2"
+          >
+            <span
+              aria-hidden="true"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#E6FF55] font-display text-base font-extrabold leading-none text-[#121214]"
+            >
+              {language === 'kn' ? 'ನಿ' : 'N'}
+            </span>
+            <span className="font-display text-lg font-bold tracking-tight text-white">
+              {t('app_name')}
+            </span>
+          </Link>
           <Link
             to="/settings"
             aria-label={t('settings')}
-            className="icon-btn border border-white/10 bg-white/[0.06]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10"
           >
             <SettingsIcon className="h-5 w-5" aria-hidden="true" />
           </Link>
@@ -162,239 +246,107 @@ export default function Home() {
         <main className="mt-7" aria-busy={loading}>
           {showingCached && hasCards && <OfflineBanner message={t('offline_banner')} />}
 
+          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-white">
+            {dateLabel}
+          </p>
+          <h1 className="wrapped-headline mt-2 font-display">
+            {t('home_headline_prefix')}
+            <span className="wrapped-headline-lime">{t('home_headline_highlight')}</span>
+          </h1>
+
+          {hasCards && !loading && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <p className="text-base font-semibold text-white">
+                {t('home_cards_count', { count: cards.length })}
+              </p>
+              {completed && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#5EF2C8] px-3 py-1.5 text-xs font-extrabold leading-none text-[#121214]">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('end_title')}
+                </span>
+              )}
+            </div>
+          )}
+
           {loading && !hasCards ? (
-            <div aria-label={t('loading')} role="status">
-              <div className="skeleton mb-3 h-4 w-44" />
-              <GlassCard className="p-6">
-                <div className="skeleton h-6 w-28" />
-                <div className="skeleton mt-5 h-9 w-11/12" />
-                <div className="skeleton mt-3 h-4 w-2/3" />
-                <div className="skeleton mt-7 h-14 w-full rounded-2xl" />
-              </GlassCard>
-              <div className="surface mt-4 flex items-center gap-3 rounded-2xl px-4 py-4">
-                <div className="skeleton h-5 w-5" />
-                <div className="skeleton h-4 w-36" />
+            <div className="mt-6" role="status" aria-label={t('loading')}>
+              <div className="wrapped-glass p-6">
+                <div className="flex gap-2">
+                  <div className="wrapped-skeleton h-7 w-24" />
+                  <div className="wrapped-skeleton h-7 w-20" />
+                </div>
+                <div className="wrapped-skeleton mt-5 h-8 w-11/12 rounded-2xl" />
+                <div className="wrapped-skeleton mt-3 h-8 w-3/4 rounded-2xl" />
+                <div className="mt-8 flex items-center gap-3">
+                  <div className="wrapped-skeleton h-9 w-9 rounded-full" />
+                  <div className="wrapped-skeleton h-4 w-28" />
+                </div>
               </div>
-              <p className="mt-8 text-sm text-text-soft">{t('loading')}</p>
+              <div className="wrapped-pill-skeleton mt-5 h-14 w-full" />
+              <div className="wrapped-info mt-4 flex items-center gap-3 px-4 py-4">
+                <div className="wrapped-skeleton h-9 w-9 rounded-full" />
+                <div className="wrapped-skeleton h-4 w-32" />
+              </div>
+              <p className="mt-4 text-sm text-white">{t('loading')}</p>
             </div>
           ) : error ? (
-            <GlassCard className="p-7 text-center" role="alert">
-              <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-danger/15 text-danger">
+            <div className="wrapped-glass mt-6 p-7 text-center" role="alert">
+              <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#FFC857]/15 text-[#FFC857]">
                 <AlertTriangle className="h-7 w-7" aria-hidden="true" />
               </div>
-              <h1 className="mt-4 font-display text-[20px] leading-snug text-white sm:text-[28px]">
+              <h2 className="mt-4 font-display text-[24px] leading-snug text-white">
                 {t('home_error')}
-              </h1>
-              <button type="button" onClick={load} className="btn-primary mt-6 w-full">
+              </h2>
+              <button type="button" onClick={load} className="wrapped-pill-btn mt-6">
                 <RefreshCw className="h-5 w-5" aria-hidden="true" />
                 <span>{t('retry')}</span>
               </button>
-            </GlassCard>
+            </div>
           ) : hasCards ? (
             <>
-              <p className="mb-3 text-sm font-medium text-text-soft">
-                {t('home_title')} · {dateLabel}
-              </p>
-
-              <ImageStreamHero
-                images={STREAM_IMAGES}
-                cards={8}
-                speed={24}
-                axis={32}
-                className="rounded-[32px] border border-white/10 bg-ink shadow-[0_28px_64px_-32px_rgba(0,0,0,0.8)]"
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ink/25 via-ink/30 to-ink/75"
-                />
-                <div className="relative z-10 px-4 pb-4 pt-16 sm:px-5 sm:pb-5 sm:pt-20">
-                  <LiquidGlass contentClassName="p-6">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold leading-none text-accent-soft">
-                        <span className="h-1.5 w-1.5 rounded-full bg-accent-soft" aria-hidden="true" />
-                        {t('home_title')}
-                      </span>
-                      {completed && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-3 py-1.5 text-xs font-bold leading-none text-success">
-                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          {t('end_title')}
-                        </span>
-                      )}
-                    </div>
-
-                    <h1 className="mt-4 font-display text-[28px] leading-tight text-white">
-                      {completed ? t('end_title') : t('home_ready_title')}
-                    </h1>
-                    <p className="mt-2 text-base text-text-soft">
-                      {t('home_cards_count', { count: cards.length })}
-                    </p>
-
-                    <Link to={playTo} className="btn-primary mt-6 min-h-[56px] w-full text-lg">
-                      {completed ? (
-                        <RefreshCw className="h-5 w-5" aria-hidden="true" />
-                      ) : (
-                        <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-                      )}
-                      <span>{completed ? t('home_play_again') : t('home_play')}</span>
-                    </Link>
-                  </LiquidGlass>
-                </div>
-              </ImageStreamHero>
-
-              <div className="surface mt-4 flex items-center gap-3 rounded-2xl py-2 pl-4 pr-2">
-                <Clock3 className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs leading-tight text-text-soft">{t('home_reading_time')}</p>
-                  <p className="text-base font-bold leading-snug text-white">{readingTime} IST</p>
-                </div>
-                <Link to="/settings" className="btn-secondary min-h-[44px] px-4 py-2 text-sm">
-                  {t('home_change')}
-                </Link>
+              <div className="mt-6">
+                <WrappedFanDeck cards={cards} to={playTo} />
               </div>
 
-              {pastRecaps.length > 0 && (
-                <section className="mt-8" aria-labelledby="past-recaps-heading">
-                  <h2 id="past-recaps-heading" className="mb-3 font-display text-[20px] text-white">
-                    {t('home_past')}
-                  </h2>
-                  <GlassCard className="overflow-hidden">
-                    <ul className="divide-y divide-white/10">
-                      {pastRecaps.map((item) => {
-                        const readable = formatDate(item.date, language, {
-                          weekday: 'short',
-                          day: 'numeric',
-                          month: 'short',
-                        });
-                        return (
-                          <li key={item.id}>
-                            <Link
-                              to={`/story?date=${encodeURIComponent(item.date)}`}
-                              aria-label={t('home_open_past_aria', { date: readable })}
-                              className="flex min-h-[60px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.06]"
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-accent"
-                              >
-                                <CalendarDays className="h-5 w-5" />
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate text-base font-semibold text-white">
-                                  {readable}
-                                </span>
-                                <span className="mt-0.5 flex items-center gap-1.5 text-sm text-text-soft">
-                                  {item.completed_at && (
-                                    <CheckCircle2
-                                      className="h-3.5 w-3.5 text-success"
-                                      aria-hidden="true"
-                                    />
-                                  )}
-                                  {t('home_past_cards', { count: item.card_count })}
-                                </span>
-                              </span>
-                              <ChevronRight className="h-5 w-5 shrink-0 text-text-soft" aria-hidden="true" />
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </GlassCard>
-                </section>
-              )}
+              <Link to={playTo} className="wrapped-pill-btn mt-2">
+                {completed ? (
+                  <RefreshCw className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+                )}
+                <span>{completed ? t('home_play_again') : t('home_play')}</span>
+              </Link>
+
+              <ReadingTimeBox readingTime={readingTime} t={t} />
+              {!pushReady && <PushHint t={t} />}
+              <PastRecaps items={pastRecaps} language={language} t={t} />
             </>
           ) : (
             <>
-              <p className="mb-3 text-sm font-medium text-text-soft">
-                {t('home_title')} · {dateLabel}
-              </p>
-              <LiquidGlass contentClassName="p-6 text-center">
-                <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/10 text-accent">
+              <div className="wrapped-glass mt-6 p-6 text-center">
+                <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#5EF2C8]/15 text-[#5EF2C8]">
                   <Inbox className="h-7 w-7" aria-hidden="true" />
                 </div>
-                <h1 className="mt-4 font-display text-[28px] leading-tight text-white">
+                <h2 className="mt-4 font-display text-[24px] leading-snug text-white">
                   {t('home_no_news_title')}
-                </h1>
-                <p className="mt-2 text-base text-text-soft">{t('home_no_news_sub')}</p>
+                </h2>
+                <p className="mt-2 text-base text-[#C9CEF0]">{t('home_no_news_sub')}</p>
+              </div>
 
-                <div className="surface-soft mt-6 flex items-center gap-3 rounded-2xl py-2 pl-4 pr-2 text-left">
-                  <Clock3 className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs leading-tight text-text-soft">{t('home_reading_time')}</p>
-                    <p className="text-base font-bold leading-snug text-white">{readingTime} IST</p>
-                  </div>
-                  <Link to="/settings" className="btn-secondary min-h-[44px] px-4 py-2 text-sm">
-                    {t('home_change')}
-                  </Link>
-                </div>
-
-                {!pushReady && (
-                  <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber/30 bg-amber/10 px-4 py-3 text-left">
-                    <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-amber" aria-hidden="true" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm leading-relaxed text-white">{t('notifications_off_hint')}</p>
-                      <Link
-                        to="/settings#notifications"
-                        className="mt-1 inline-flex min-h-[44px] items-center text-sm font-bold text-amber underline-offset-4 hover:underline"
-                      >
-                        {t('settings')}
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </LiquidGlass>
-
+              <ReadingTimeBox readingTime={readingTime} t={t} />
+              {!pushReady && <PushHint t={t} />}
               {!showingCached && pastRecaps.length > 0 ? (
-                <section className="mt-8" aria-labelledby="past-recaps-heading">
-                  <h2 id="past-recaps-heading" className="mb-3 font-display text-[20px] text-white">
-                    {t('home_past')}
-                  </h2>
-                  <GlassCard className="overflow-hidden">
-                    <ul className="divide-y divide-white/10">
-                      {pastRecaps.map((item) => {
-                        const readable = formatDate(item.date, language, {
-                          weekday: 'short',
-                          day: 'numeric',
-                          month: 'short',
-                        });
-                        return (
-                          <li key={item.id}>
-                            <Link
-                              to={`/story?date=${encodeURIComponent(item.date)}`}
-                              aria-label={t('home_open_past_aria', { date: readable })}
-                              className="flex min-h-[60px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.06]"
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-accent"
-                              >
-                                <CalendarDays className="h-5 w-5" />
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate text-base font-semibold text-white">
-                                  {readable}
-                                </span>
-                                <span className="text-sm text-text-soft">
-                                  {t('home_past_cards', { count: item.card_count })}
-                                </span>
-                              </span>
-                              <ChevronRight className="h-5 w-5 shrink-0 text-text-soft" aria-hidden="true" />
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </GlassCard>
-                </section>
+                <PastRecaps items={pastRecaps} language={language} t={t} />
               ) : (
                 !showingCached && (
-                  <p className="mt-6 text-center text-sm text-text-soft">{t('home_past_empty')}</p>
+                  <p className="mt-6 text-center text-sm text-white">{t('home_past_empty')}</p>
                 )
               )}
             </>
           )}
         </main>
 
-        <p className="mt-10 text-center text-xs leading-relaxed text-text-soft/70">{t('tagline')}</p>
+        <p className="mt-10 text-center text-xs leading-relaxed text-white">{t('tagline')}</p>
       </div>
     </div>
   );

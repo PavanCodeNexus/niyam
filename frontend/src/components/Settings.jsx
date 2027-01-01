@@ -331,7 +331,7 @@ export default function Settings() {
           <Link
             to="/"
             aria-label={t('back')}
-            className="icon-btn border border-white/10 bg-white/[0.06]"
+            className="icon-btn border border-white/20 bg-white/10"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
@@ -561,7 +561,7 @@ export default function Settings() {
             </section>
           </GlassCard>
 
-          <p className="mt-6 text-center text-xs leading-relaxed text-text-soft/70">{t('tagline')}</p>
+          <p className="mt-6 text-center text-xs leading-relaxed text-white">{t('tagline')}</p>
         </main>
       </div>
 

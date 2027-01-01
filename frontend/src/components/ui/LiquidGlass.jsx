@@ -6,10 +6,10 @@ import React, { useId } from 'react';
 // This repo is a Vite + JSX + Tailwind app (not TypeScript/shadcn), so the
 // component lives in src/components/ui/ and is adapted rather than pasted raw:
 // - No new dependencies; the single component is JSX + CSS classes.
-// - The surface uses the Claude dark theme tokens in docs/UIUX.md: warm
-//   charcoal tint (#262624), cream edge (#FAF9F5) and coral highlight
-//   (#D97757) instead of the original 25% white fill, so white text keeps
-//   4.5:1+ contrast on every interest gradient.
+// - The surface uses the wrapped theme tokens in docs/UIUX.md: ink/navy tint
+//   (#121214, #12172B), white edge (#FFFFFF) and lime/mint highlight
+//   (#E6FF55, #5EF2C8) instead of the original 25% white fill, so white text
+//   keeps 4.5:1+ contrast on every interest gradient.
 // - One backdrop-blurred layer per surface, so the "max two blurred layers"
 //   rule still holds and .glass is never nested.
 // - The SVG filter gets a unique id per instance, so multiple cards can coexist.
@@ -115,13 +115,13 @@ export default function LiquidGlass({
         className="lg-tint pointer-events-none absolute inset-0 z-10 rounded-[24px]"
       />
 
-      {/* Specular edge from the original component, softened with Claude cream/coral. */}
+      {/* Specular edge from the original component, softened with wrapped white/lime. */}
       <div
         aria-hidden="true"
         className="lg-specular pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[24px]"
         style={{
           background:
-            'linear-gradient(135deg, rgba(250, 249, 245, 0.14), rgba(250, 249, 245, 0) 34%, rgba(250, 249, 245, 0) 70%, rgba(217, 119, 87, 0.14))',
+            'linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0) 70%, rgba(230, 255, 85, 0.16))',
         }}
       />
 

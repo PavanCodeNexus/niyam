@@ -8,8 +8,10 @@
       "excerpt": "The Karnataka government has made helmets mandatory for both rider and pillion on all two-wheelers effective from next month.",
       "region": "karnataka",
       "interest": "rules",
-      "stage": "proposed",
-      "affected_profiles": ["rider"],
+      "stage": "announced",
+      "affected_profiles": [
+        "rider"
+      ],
       "affects_you": "yes",
       "reason": "You ride a two-wheeler",
       "source": "Karnataka Transport Department"
@@ -21,7 +23,10 @@
       "region": "central",
       "interest": "rules",
       "stage": "proposed",
-      "affected_profiles": ["rider", "student"],
+      "affected_profiles": [
+        "rider",
+        "student"
+      ],
       "affects_you": "maybe",
       "reason": "If you drive or ride",
       "source": "MoRTH"
@@ -31,9 +36,11 @@
       "title": "Scholarship deadline extended",
       "excerpt": "The application deadline for post-matric scholarships has been extended by 15 days.",
       "region": "central",
-      "interest": "politics",
-      "stage": "announced",
-      "affected_profiles": ["student"],
+      "interest": "rules",
+      "stage": "changed",
+      "affected_profiles": [
+        "student"
+      ],
       "affects_you": "yes",
       "reason": "You are a student",
       "source": "Ministry of Education"
@@ -69,7 +76,9 @@
       "region": "central",
       "interest": "rules",
       "stage": "in_force",
-      "affected_profiles": ["rider"],
+      "affected_profiles": [
+        "rider"
+      ],
       "affects_you": "yes",
       "reason": "You ride a two-wheeler",
       "source": "MoRTH"
@@ -81,7 +90,9 @@
       "region": "central",
       "interest": "rules",
       "stage": "changed",
-      "affected_profiles": ["rider"],
+      "affected_profiles": [
+        "rider"
+      ],
       "affects_you": "yes",
       "reason": "You hold a driving license",
       "source": "Regional Transport Office"
@@ -91,9 +102,11 @@
       "title": "Exam dates postponed",
       "excerpt": "Board examination dates have been postponed due to weather conditions.",
       "region": "karnataka",
-      "interest": "politics",
-      "stage": "changed",
-      "affected_profiles": ["student"],
+      "interest": "alerts",
+      "stage": "reported",
+      "affected_profiles": [
+        "student"
+      ],
       "affects_you": "yes",
       "reason": "You are a student appearing for exams",
       "source": "Karnataka Secondary Education Board"
@@ -116,7 +129,7 @@
       "excerpt": "The state government has reduced entertainment tax on movie tickets.",
       "region": "karnataka",
       "interest": "entertainment",
-      "stage": "passed",
+      "stage": "changed",
       "affected_profiles": null,
       "affects_you": "maybe",
       "reason": "Affects movie ticket prices",
@@ -128,8 +141,10 @@
       "excerpt": "Traffic signal timings at major junctions have been revised.",
       "region": "karnataka",
       "interest": "rules",
-      "stage": "notified",
-      "affected_profiles": ["rider"],
+      "stage": "changed",
+      "affected_profiles": [
+        "rider"
+      ],
       "affects_you": "yes",
       "reason": "You ride on these roads",
       "source": "Bangalore Traffic Police"
@@ -139,9 +154,12 @@
       "title": "Student loan interest subsidy",
       "excerpt": "Interest subsidy on education loans for economically weaker sections.",
       "region": "central",
-      "interest": "politics",
+      "interest": "rules",
       "stage": "announced",
-      "affected_profiles": ["student", "rural"],
+      "affected_profiles": [
+        "student",
+        "rural"
+      ],
       "affects_you": "yes",
       "reason": "You are a student seeking loans",
       "source": "Ministry of Education"
@@ -152,7 +170,7 @@
       "excerpt": "Tax holiday for recognized startups extended by 3 years.",
       "region": "central",
       "interest": "tech",
-      "stage": "passed",
+      "stage": "changed",
       "affected_profiles": null,
       "affects_you": "maybe",
       "reason": "Affects startup ecosystem",
@@ -163,9 +181,11 @@
       "title": "Kannada language made mandatory in schools",
       "excerpt": "Kannada language will be compulsory from grade 1 in all schools.",
       "region": "karnataka",
-      "interest": "politics",
-      "stage": "proposed",
-      "affected_profiles": ["student"],
+      "interest": "rules",
+      "stage": "announced",
+      "affected_profiles": [
+        "student"
+      ],
       "affects_you": "yes",
       "reason": "You are a student in Karnataka",
       "source": "Karnataka Education Department"
@@ -176,8 +196,10 @@
       "excerpt": "New lane markings for two-wheelers on city roads.",
       "region": "karnataka",
       "interest": "rules",
-      "stage": "announced",
-      "affected_profiles": ["rider"],
+      "stage": "changed",
+      "affected_profiles": [
+        "rider"
+      ],
       "affects_you": "yes",
       "reason": "You ride a two-wheeler in the city",
       "source": "Bangalore Traffic Police"
@@ -187,7 +209,7 @@
       "title": "Fake rule - No such notification",
       "excerpt": "This is a fabricated rule with no official source.",
       "region": "central",
-      "interest": "rules",
+      "interest": "general",
       "stage": "reported",
       "affected_profiles": null,
       "affects_you": "maybe",
@@ -199,9 +221,11 @@
       "title": "Rural employment scheme launched",
       "excerpt": "New rural employment guarantee scheme launched in 5 districts.",
       "region": "karnataka",
-      "interest": "politics",
-      "stage": "in_force",
-      "affected_profiles": ["rural"],
+      "interest": "rules",
+      "stage": "announced",
+      "affected_profiles": [
+        "rural"
+      ],
       "affects_you": "yes",
       "reason": "You are a rural resident",
       "source": "Karnataka Rural Development Department"
@@ -213,7 +237,9 @@
       "region": "central",
       "interest": "tech",
       "stage": "announced",
-      "affected_profiles": ["rider"],
+      "affected_profiles": [
+        "rider"
+      ],
       "affects_you": "yes",
       "reason": "You may buy an electric two-wheeler",
       "source": "Heavy Industries Ministry"
@@ -225,7 +251,9 @@
       "region": "karnataka",
       "interest": "rules",
       "stage": "changed",
-      "affected_profiles": ["rider"],
+      "affected_profiles": [
+        "rider"
+      ],
       "affects_you": "yes",
       "reason": "You own a two-wheeler",
       "source": "Karnataka Transport Department"
@@ -236,7 +264,7 @@
       "excerpt": "Single-window clearance for film shooting permissions.",
       "region": "karnataka",
       "interest": "entertainment",
-      "stage": "passed",
+      "stage": "changed",
       "affected_profiles": null,
       "affects_you": "maybe",
       "reason": "Affects film industry",
@@ -248,7 +276,7 @@
       "excerpt": "Chinnaswamy stadium renovation project approved.",
       "region": "karnataka",
       "interest": "sports",
-      "stage": "approved",
+      "stage": "passed",
       "affected_profiles": null,
       "affects_you": "maybe",
       "reason": "Local sports infrastructure",
@@ -271,9 +299,11 @@
       "title": "Exam center change notification",
       "excerpt": "Some exam centers have been changed due to logistics.",
       "region": "karnataka",
-      "interest": "politics",
-      "stage": "notified",
-      "affected_profiles": ["student"],
+      "interest": "general",
+      "stage": "changed",
+      "affected_profiles": [
+        "student"
+      ],
       "affects_you": "yes",
       "reason": "You have an exam scheduled",
       "source": "Karnataka Examination Authority"
@@ -285,7 +315,9 @@
       "region": "karnataka",
       "interest": "rules",
       "stage": "withdrawn",
-      "affected_profiles": ["rider"],
+      "affected_profiles": [
+        "rider"
+      ],
       "affects_you": "yes",
       "reason": "You ride a two-wheeler",
       "source": "Karnataka Transport Department"
@@ -295,9 +327,11 @@
       "title": "Digital literacy program for rural areas",
       "excerpt": "Free digital literacy training in rural gram panchayats.",
       "region": "karnataka",
-      "interest": "politics",
-      "stage": "in_force",
-      "affected_profiles": ["rural"],
+      "interest": "tech",
+      "stage": "announced",
+      "affected_profiles": [
+        "rural"
+      ],
       "affects_you": "yes",
       "reason": "You are a rural resident",
       "source": "Karnataka Rural Development Department"
@@ -306,7 +340,7 @@
       "id": "rule_026",
       "title": "Tech park land allocation cancelled",
       "excerpt": "Land allocation for proposed tech park has been cancelled.",
-      "region": "central",
+      "region": "karnataka",
       "interest": "tech",
       "stage": "withdrawn",
       "affected_profiles": null,
@@ -321,7 +355,10 @@
       "region": "karnataka",
       "interest": "sports",
       "stage": "announced",
-      "affected_profiles": ["student", "rural"],
+      "affected_profiles": [
+        "student",
+        "rural"
+      ],
       "affects_you": "yes",
       "reason": "You are a rural student in sports",
       "source": "Karnataka Sports Department"
@@ -344,8 +381,10 @@
       "excerpt": "New parking rules for two-wheelers in commercial areas.",
       "region": "karnataka",
       "interest": "rules",
-      "stage": "notified",
-      "affected_profiles": ["rider"],
+      "stage": "changed",
+      "affected_profiles": [
+        "rider"
+      ],
       "affects_you": "yes",
       "reason": "You park your two-wheeler commercially",
       "source": "Bruhat Bangalore Mahanagara Palike"
@@ -355,7 +394,7 @@
       "title": "Uncertain rule - Cannot verify",
       "excerpt": "A message circulating about a new rule with no clear source.",
       "region": "central",
-      "interest": "rules",
+      "interest": "general",
       "stage": "reported",
       "affected_profiles": null,
       "affects_you": "maybe",
@@ -366,6 +405,9 @@
   "expected_results": {
     "classification_accuracy": ">= 90%",
     "summarization_quality": "human review required",
-    "language_coverage": ["en", "kn"]
+    "language_coverage": [
+      "en",
+      "kn"
+    ]
   }
 }

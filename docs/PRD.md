@@ -16,7 +16,7 @@ A PWA that sends a short, story-style recap at a time the user picks, with gover
 ## Scope
 - Region: Central + Karnataka
 - Languages: English, Kannada
-- Interests: Rules, Politics, Sports, Tech, Entertainment
+- Interests: Rules, General, Politics, Sports, Tech, Entertainment (student Alerts for exam date changes and school closures are added automatically, not selected)
 - Rule topics at launch: Traffic first
 
 ## Core user flow

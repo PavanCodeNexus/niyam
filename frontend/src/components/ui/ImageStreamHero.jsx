@@ -7,7 +7,7 @@ import clsx from 'clsx';
 // This repo is a Vite + JSX + Tailwind app (not TypeScript/shadcn), so the
 // component lives in src/components/ui/ and is adapted rather than pasted raw:
 // - No new dependencies (reuses the existing clsx) and no shadcn migration.
-// - Local Claude-toned recap tiles under /stream/ replace the demo CDN photos,
+// - Local wrapped-toned recap tiles under /stream/ replace the demo CDN photos,
 //   so the corridor works offline and never hotlinks third-party images.
 // - The corridor is decorative (aria-hidden), so screen readers skip it.
 // - Reduced motion pauses the corridor mid-flight instead of flattening it.

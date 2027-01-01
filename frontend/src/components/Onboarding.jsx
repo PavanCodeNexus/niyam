@@ -103,7 +103,7 @@ export default function Onboarding() {
       <div className="flex w-full max-w-md flex-1 flex-col">
         <header className="flex items-center justify-between gap-3">
           <Brand size="sm" />
-          <span className="text-sm font-medium text-text-soft" aria-live="polite">
+          <span className="text-sm font-semibold text-white" aria-live="polite">
             {t('onb_step', { current: step + 1, total: TOTAL_STEPS })}
           </span>
         </header>
@@ -113,7 +113,7 @@ export default function Onboarding() {
             <span
               key={idx}
               className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-                idx <= step ? 'bg-accent' : 'bg-white/15'
+                idx <= step ? 'bg-accent' : 'bg-white/20'
               }`}
             />
           ))}
@@ -192,7 +192,7 @@ export default function Onboarding() {
                           >
                             <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                             <span>{t(`interest_${id}`)}</span>
-                            {selected && <Check className="h-4 w-4 shrink-0 text-accent-soft" aria-hidden="true" />}
+                            {selected && <Check className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />}
                           </button>
                         );
                       })}
@@ -293,7 +293,7 @@ export default function Onboarding() {
               {error && (
                 <p
                   role="alert"
-                  className="mb-3 flex items-start gap-2 rounded-2xl border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-sm text-[#F2C0B4]"
+                  className="mb-3 flex items-start gap-2 rounded-2xl border border-danger/40 bg-danger/10 px-3.5 py-2.5 text-sm text-danger"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{error}</span>
@@ -337,7 +337,7 @@ export default function Onboarding() {
               </div>
             </div>
           </GlassCard>
-          <p className="mt-4 text-center text-xs text-text-soft/80">{t('tagline')}</p>
+          <p className="mt-4 text-center text-xs text-white">{t('tagline')}</p>
         </main>
       </div>
     </div>

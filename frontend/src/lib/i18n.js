@@ -1,6 +1,6 @@
 // All UI copy in English and Kannada. Keep keys symmetric between EN and KN.
 
-export const INTEREST_IDS = ['rules', 'politics', 'sports', 'tech', 'entertainment'];
+export const INTEREST_IDS = ['rules', 'general', 'politics', 'sports', 'tech', 'entertainment'];
 export const PROFILE_IDS = ['rider', 'student', 'rural'];
 
 export const EN = {
@@ -41,10 +41,12 @@ export const EN = {
 
   // Interests
   interest_rules: 'Rules',
+  interest_general: 'General',
   interest_politics: 'Politics',
   interest_sports: 'Sports',
   interest_tech: 'Tech',
   interest_entertainment: 'Entertainment',
+  interest_alerts: 'Alerts',
 
   // Profiles
   profile_rider: 'Two-wheeler rider',
@@ -75,6 +77,10 @@ export const EN = {
 
   // Home
   home_title: "Today's recap",
+  home_headline_prefix: 'Your day, ',
+  home_headline_highlight: 'wrapped.',
+  home_deck_aria: "Open today's recap: {headline}",
+  home_deck_tap: "Open today's recap",
   home_ready_title: 'Your recap is ready',
   home_play: "Play today's recap",
   home_play_again: 'Play again',
@@ -213,10 +219,12 @@ export const KN = {
 
   // Interests
   interest_rules: 'ನಿಯಮಗಳು',
+  interest_general: 'ಸಾಮಾನ್ಯ',
   interest_politics: 'ರಾಜಕೀಯ',
   interest_sports: 'ಕ್ರೀಡೆ',
   interest_tech: 'ಟೆಕ್',
   interest_entertainment: 'ಮನರಂಜನೆ',
+  interest_alerts: 'ಎಚ್ಚರಿಕೆಗಳು',
 
   // Profiles
   profile_rider: 'ಎರಡು ಚಕ್ರ ವಾಹನ ಸವಾರ',
@@ -247,6 +255,10 @@ export const KN = {
 
   // Home
   home_title: 'ಇಂದಿನ ಸಾರಾಂಶ',
+  home_headline_prefix: 'ನಿಮ್ಮ ದಿನ, ',
+  home_headline_highlight: 'ಸಂಕ್ಷಿಪ್ತವಾಗಿ.',
+  home_deck_aria: 'ಇಂದಿನ ಸಾರಾಂಶ ತೆರೆಯಿರಿ: {headline}',
+  home_deck_tap: 'ಇಂದಿನ ಸಾರಾಂಶ ತೆರೆಯಿರಿ',
   home_ready_title: 'ನಿಮ್ಮ ಸಾರಾಂಶ ಸಿದ್ಧವಾಗಿದೆ',
   home_play: 'ಇಂದಿನ ಸಾರಾಂಶವನ್ನು ಪ್ಲೇ ಮಾಡಿ',
   home_play_again: 'ಮತ್ತೆ ಪ್ಲೇ ಮಾಡಿ',

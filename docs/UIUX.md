@@ -1,90 +1,144 @@
-# Niyam: UI/UX Guide (Glassmorphism)
+# Niyam: UI/UX Guide (Wrapped + Glassmorphism)
 
 ## Principles
 1. One card, one idea, readable in 10 seconds.
-2. Stage before story: users see "Proposed" or "In force" first.
+2. Stage before story for rule cards: users see "Proposed" or "In force" first.
+   Non-rule cards (including student alerts) show their interest label instead,
+   with no stage badge.
 3. There is always an end. No endless scroll.
 4. Readability beats glass effect.
 
-## Colors (Claude dark UI + Spectrum gradient)
-The UI uses the **Claude** dark theme (21st.dev/@serafimcloud/themes/claude), blended with these glassmorphism rules, over the **Spectrum** app-background gradient `linear-gradient(to right, #f8f8ff, #ffa500, #8a2be2)` with `#8a2be2` fallback. Navy blue (`#0B1030`) is retired.
+## Visual direction
+Bold **Wrapped** recap look with glassmorphism, mobile first.
+Every screen — Onboarding, Home, Story, Detail, End and Settings — uses the
+wrapped electric-blue theme below. Home keeps its scoped `.wrapped-home` rules;
+the other screens use the same palette through the shared tokens and primitives.
 
-The gradient is always paired with a warm-charcoal veil (`rgba(27,27,25)` at 0.86 top → 0.78 at 42% → 0.86 bottom) so cream and soft text keep 4.5:1+ contrast over the bright `#f8f8ff` and `#ffa500` stops while the spectrum stays visible around cards.
-
+## Wrapped colours (all screens)
 | Token | Value | Use |
 |---|---|---|
-| bg | #262624 | Base page, no-blur fallback, veil base |
-| app-gradient | linear-gradient(to right, #f8f8ff, #ffa500, #8a2be2); fallback #8a2be2 | `.app-bg` background under the veil |
-| veil | rgba(27,27,25,0.86 → 0.78 → 0.86) | Readability layer over app-gradient |
-| ink | #1B1B19 | Text/icons on coral and stage badges; deep overlay |
-| surface | #30302E | Non-blurred rows, chips, inputs, dialogs |
-| border | #3E3E38 | Hairlines and dividers |
-| glass | rgba(27,27,25,0.62) | Card fill |
-| glass-border | rgba(250,249,245,0.16) | Card edge |
-| text | #FAF9F5 | Main text (Claude cream) |
-| text-soft | #C3C0B6 | Secondary text (Claude foreground) |
-| accent | #D97757 | Primary buttons, focus, active progress (Claude coral) |
-| accent-soft | #F0A58C | Small highlight text/icons on dark |
-| success | #9FCB9A | Confirmation, in-force |
-| danger | #F2A28A | Errors, destructive fills |
-| amber | #E7B36A | Warnings, streak flame |
+| bg | #2B3BFF | Page background (electric blue) |
+| lime | #E6FF55 | Primary pill buttons and highlighted headline word (text always #121214) |
+| ink | #121214 | Floating pill navbar, info boxes, solid fallback surfaces |
+| glass | rgba(18,23,43,0.65) | Glass cards (past recaps; Home front deck card is opaque, see below) |
+| glass-border | rgba(255,255,255,0.18) | Glass card edge |
+| mint | #5EF2C8 | Accent (completed, reading-time icon) |
+| amber | #FFC857 | Accent (notifications hint, warnings) |
+| text | #FFFFFF | Main text; also small text placed directly on #2B3BFF |
+| text-soft | #C9CEF0 | Secondary text on dark surfaces only (ink, glass, #121214) |
 
-### Interest gradients (warm, dark, behind the glass)
-| Interest | From | To |
-|---|---|---|
-| Rules | #8A3B24 | #3B1E16 |
-| Politics | #6B4A2E | #2E2620 |
-| Sports | #4A5B38 | #1F2A1D |
-| Tech | #5A3A5E | #2A1E2E |
-| Entertainment | #8A3A52 | #3A1C28 |
+### Contrast rules
+- Do **not** use `#C9CEF0` for small text directly on `#2B3BFF`; use `#FFFFFF`
+  (6.6:1). `#C9CEF0` stays on dark surfaces (ink, glass).
+- Primary lime buttons: `#121214` on `#E6FF55`.
+- Glass and ink cards: `#FFFFFF` main text, `#C9CEF0` secondary text.
+- Status badges always show a text word as well as colour; badge text is
+  `#121214` on a light badge fill.
+- Stage badges are only for rule cards (`interest = rules`). Non-rule cards
+  (reports, achievements, sales figures, event coverage and other news) show
+  only their interest label and never get a lifecycle stage badge or rule track.
+  Student alerts (`interest = alerts`) use the highlighted "Alerts" label badge
+  (`#FFC857` text/border on dark) with no stage badge, and are auto-shown only
+  to users with `profile = student`.
 
-### Stage badges (text #1B1B19, always with a word)
-| Stage | Color |
+### Stage badges (text #121214, always with a word)
+| Stage | Fill |
 |---|---|
-| Reported | #C7C1B4 |
-| Announced, Proposed, Passed | #E7B36A |
-| Notified | #A9C7D9 |
-| In force | #9FCB9A |
-| Changed, Withdrawn | #F2A28A |
-
-Note: primary buttons use dark ink (#1B1B19) on Claude coral (#D97757) so text contrast is 5.5:1; white on #D97757 is only 3.1:1.
+| Reported | #C9CEF0 |
+| Announced | #FFC857 |
+| Proposed | #5EF2C8 |
+| Passed | #E6FF55 |
+| Notified | #C9CEF0 |
+| In force | #E6FF55 |
+| Changed | #FFC857 |
+| Withdrawn | #FFFFFF |
 
 ## Glass style
 ```css
-.glass {
-  background: rgba(27, 27, 25, 0.62);
-  border: 1px solid rgba(250, 249, 245, 0.16);
+.wrapped-glass {
+  background: rgba(18, 23, 43, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 24px;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass { background: #262624; }
+  .wrapped-glass { background: #121214; }
 }
 ```
-Use at most two blurred layers on screen.
+Keep at most two blurred layers on screen. On Home only the past-recaps list
+uses blur; the front deck card is an opaque glass-look gradient
+(`linear-gradient(155deg, #27346f, #1a2244, #121214)`) so the fanned back cards
+cannot show through, and must not use `backdrop-filter`. Back fan cards,
+navbar, info boxes and buttons are solid (no blur).
 
-## Components (21st.dev adaptations)
-- `frontend/src/components/ui/LiquidGlass.jsx`: adapted from `@suraj-xd`'s Liquid Glass. Used on the Home recap hero, Story card, Detail header and End card (one backdrop-blurred layer each; never nested with `.glass`).
-- `frontend/src/components/ui/ImageStreamHero.jsx`: adapted from `@ruixen.ui`'s Image Stream Hero. Used as the ambient backdrop of the Home recap hero with local `/stream/*.svg` tiles (Claude-toned, offline-cached, no remote stock photos). It is decorative (`aria-hidden`) and pauses under reduced motion.
-- Both components are JSX + Tailwind (this repo is not TypeScript/shadcn), add no dependencies, and use `src/components/ui/` as the component path.
+## Home (Wrapped) components
+- **Floating pill navbar**: ink `#121214` pill, simple Niyam wordmark/mark,
+  settings button with a 44px+ target.
+- **Huge bold headline**: one word in lime.
+  - EN: "Your day, **wrapped.**"
+  - KN: "ನಿಮ್ಮ ದಿನ, **ಸಂಕ್ಷಿಪ್ತವಾಗಿ.**"
+- **Fanned stack of 3 story cards**: built from the first 3 cards in today's
+  recap. Front card uses the opaque glass-look gradient; two solid tinted cards
+  fan out behind, and nothing from the back cards shows through the front.
+  Handles 1 or 2 cards without fake cards. The whole stack is a link (keyboard
+  accessible) that opens today's recap, same as the main button. Each card shows
+  an interest label; only rule cards also show a stage badge with text. The
+  front card shows the publication name (`sources[].name`, not the article
+  headline / item title) from the API, and shows "Affects you" only when the API
+  returns `affects_you = "yes"` with a non-empty reason.
+- **Large lime pill CTA** with a soft bottom shadow, min-height 56px.
+- **Ink info box** `#121214`: reading time + Change pill; amber notification
+  hint with a settings link when push is off.
+- **Past recaps**: glass list, 64px rows, mint check for completed recaps.
+- **States**: loading skeleton, no-news, error + lime retry, completed chip and
+  offline banner all use the wrapped theme.
+
+## Other screens (wrapped rollout)
+Onboarding, Story, Detail, End and Settings now use the same wrapped palette:
+
+- **Page background**: `.app-bg` is solid electric blue `#2B3BFF` with white
+  headings and white small text placed directly on the blue.
+- **Cards and surfaces**: `.glass` shares the wrapped glass fill/border;
+  `.surface` is ink `#121214`; `.surface-soft` is dark ink glass. Secondary text
+  inside these dark surfaces uses `#C9CEF0`.
+- **Controls**: `.btn-primary` is a lime `#E6FF55` pill with ink `#121214` text
+  and the Home-style bottom shadow; `.btn-secondary` is a white-translucent pill
+  with lime text; `.btn-danger` is `#FFB4A8` with ink text; `.field` is ink with
+  a lime focus ring; selected chips use a lime border/tint. All touch targets
+  stay at least 44px, and 44px/48px minimums are unchanged.
+- **Brand mark**: lime circle with an ink `N`, matching the Home navbar mark.
+- **Interest gradients**: rules `#2B3BFF→#121214`, general `#2A3AD0→#121214`,
+  politics `#3B2FC4→#121214`, sports `#0F7A63→#121214`, tech
+  `#1E44E6→#121214`, entertainment `#6A2FC4→#121214`, alerts
+  `#A86A0A→#121214`. Only `rules`, `general`, `politics`, `sports`, `tech` and
+  `entertainment` are selectable user interests; `alerts` is server-assigned.
+- **Stage badges**: shared `StageBadge` and `WrappedStageBadge` use the stage
+  fills in the table above with ink `#121214` text.
+- **Liquid Glass**: Story, Detail and End use `LiquidGlass.jsx` with the wrapped
+  ink/navy tint, white edge and lime/mint specular highlight. It still keeps a
+  single backdrop-blurred layer and a solid `#121214` no-blur fallback.
+- **Offline/theme metadata**: `manifest.json`, `index.html` theme-color, the
+  service worker offline page and loading wrappers all use `#2B3BFF`/white.
+- **Unused corridor component**: `ImageStreamHero.jsx` is not mounted on any
+  screen; its local `/stream/*.svg` tiles use the wrapped palette if reused.
 
 ## Type
 - Headlines: Anek Latin / Anek Kannada, 700
 - Body: Noto Sans / Noto Sans Kannada, 400
-- Sizes: 14, 16, 20, 28, 40 px
+- Sizes: 14, 16, 20, 28, 40 px (wrapped home headline is fluid)
 - Give Kannada text line-height 1.6 and let cards grow.
 
 ## Signature element: rule track
-A thin line on each rule card showing **Reported > Announced > Proposed > Passed > Notified > In force**, with the current step lit in Claude coral. Changed or withdrawn rules show a badge instead.
+A thin line on each rule card showing **Reported > Announced > Proposed > Passed > Notified > In force**, with the current step lit. Changed or withdrawn rules show a badge instead.
 
 ## Screens
 | Screen | Content |
 |---|---|
 | Onboarding | Language, interests (chips), profile, time; one step per screen |
-| Home | "Play today's recap" button, past recaps |
-| Story | Progress bars, stage badge, headline, "affects you" line, source |
-| Detail | Summary, what to do, rule track, sources, report a mistake |
+| Home | Wrapped headline, fanned 3-card deck (tappable, source name and conditional "Affects you" on front), "Play today's recap" pill, reading time, past recaps |
+| Story | Progress bars, stage badge (rule cards only), headline, "affects you" line, source |
+| Detail | Summary, what to do, rule track (rule cards only), sources, report a mistake |
 | End | "You're updated", streak, share |
 | Settings | Time, interests, language, delete data |
 
@@ -103,6 +157,8 @@ A thin line on each rule card showing **Reported > Announced > Proposed > Passed
 - Tap right: next. Tap left: back. Hold: pause. Swipe down: close.
 - No auto-advance by default.
 - Transitions 200 to 300 ms. With "reduce motion", use a simple fade.
+- Home fan rotation/lift and button press transforms are removed under
+  "reduce motion"; only the front card shows flat.
 - Every gesture also has a visible button and keyboard key.
 
 ## States
@@ -115,7 +171,9 @@ A thin line on each rule card showing **Reported > Announced > Proposed > Passed
 | Push blocked | "Turn on notifications in settings to get your recap." |
 
 ## Accessibility
-- Text contrast 4.5:1 or better; check it on every gradient.
+- Text contrast 4.5:1 or better; check it on every gradient and blue surface.
 - Touch targets 44 px or more.
 - Color never carries meaning alone.
 - Screen reader labels in the selected language.
+- The fanned deck is a single focusable link with a descriptive label; the
+  decorative back cards are `aria-hidden`.
