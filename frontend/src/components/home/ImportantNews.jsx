@@ -65,7 +65,7 @@ function CardRow({ card, t }) {
   );
 }
 
-function TabButton({ cat, label, active, setActive, ref }) {
+const TabButton = React.forwardRef(({ cat, label, active, setActive }, ref) => {
   const isActive = active === cat;
   return (
     <button
@@ -91,7 +91,7 @@ function TabButton({ cat, label, active, setActive, ref }) {
       {label}
     </button>
   );
-}
+});
 
 function EmptyState({ category, t }) {
   return (
