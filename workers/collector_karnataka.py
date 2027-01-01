@@ -155,7 +155,7 @@ def store_items(supabase, releases: List[Dict], source_id: str):
     return stored
 
 
-def main():
+def main(event=None, context=None):
     supabase = get_supabase_admin()
     source_id = ensure_source_exists(supabase)
     releases = fetch_karnataka_releases()

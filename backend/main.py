@@ -3,6 +3,7 @@ FastAPI main application for Niyam API.
 Base path: /api/v1. JSON only.
 """
 
+import os
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -20,11 +21,21 @@ from routes.admin import router as admin_router
 
 app = FastAPI(title="Niyam API", version="1.0.0")
 
-# CORS for PWA frontend
+# CORS for PWA frontend (set CORS_ORIGINS as a comma-separated list in production)
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+]
+_raw_origins = os.getenv("CORS_ORIGINS", "")
+allow_origins = [o.strip().rstrip("/") for o in _raw_origins.split(",") if o.strip()] or DEFAULT_CORS_ORIGINS
+allow_credentials = "*" not in allow_origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Restrict in production
-    allow_credentials=True,
+    allow_origins=allow_origins,
+    allow_credentials=allow_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -54,4 +65,5 @@ app.include_router(admin_router)
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run(app, host="0.0.0.0", port=port)

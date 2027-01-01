@@ -448,7 +448,7 @@ def classify_all_items():
     return {"classified": classified, "failed": failed, "excluded": excluded}
 
 
-def main():
+def main(event=None, context=None):
     classify_all_items()
 
 

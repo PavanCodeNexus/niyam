@@ -253,20 +253,6 @@ async def get_important_cards(user_id: str = Depends(verify_token)):
     return {"cards": feed["cards"], "by_category": categories["by_category"]}
 
 
-@router.get("/cards/important", response_model=ImportantNews)
-async def get_important_cards(user_id: str = Depends(verify_token)):
-    """Read extra published cards below today's recap, plus per-category lists.
-
-    Returns the personalized "All" feed (`cards`) and up to 5 cards per
-    browse category (`by_category`). No schema changes.
-    """
-    supabase = get_supabase_admin()
-    today = today_ist()
-    feed = important_cards_for_user(supabase, user_id, today=today)
-    categories = important_categories_for_user(supabase, user_id, today=today)
-    return {"cards": feed["cards"], "by_category": categories["by_category"]}
-
-
 @router.get("/cards/{card_id}", response_model=CardDetail)
 async def get_card(card_id: str, user_id: str = Depends(verify_token)):
     """Return card, sources and history (two embedded queries total)."""

@@ -219,7 +219,7 @@ def store_items(supabase, releases: List[Dict]):
     return stored
 
 
-def main():
+def main(event=None, context=None):
     supabase = get_supabase_admin()
     releases = fetch_rss_feeds()
     store_items(supabase, releases)

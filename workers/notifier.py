@@ -277,7 +277,7 @@ def send_push_notification(user: Dict, recap_id: str, card_count: int, supabase=
         return False
 
 
-def main():
+def main(event=None, context=None):
     """Entry point for EventBridge-triggered notifier Lambda."""
     supabase = get_supabase_admin()
 

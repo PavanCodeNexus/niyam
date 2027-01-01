@@ -272,7 +272,7 @@ def summarize_all_items():
     return {"created": created, "failed": failed}
 
 
-def main():
+def main(event=None, context=None):
     summarize_all_items()
 
 

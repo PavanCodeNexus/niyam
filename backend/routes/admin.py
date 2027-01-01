@@ -37,8 +37,7 @@ def verify_admin(authorization: Optional[str] = Header(None)) -> str:
 
         # Admin role is stored in app_metadata (cannot be self-assigned by users)
         app_metadata = user.user.app_metadata or {}
-        user_metadata = user.user.user_metadata or {}
-        if app_metadata.get("role") != "admin" and user_metadata.get("role") != "admin":
+        if app_metadata.get("role") != "admin":
             raise HTTPException(status_code=403, detail="Not admin")
 
         return user.user.id
