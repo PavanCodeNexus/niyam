@@ -23,6 +23,7 @@ import { useApp } from '../App';
 import { api } from '../lib/api';
 import { formatDate, todayIST } from '../lib/dates';
 import { interestGradient } from '../lib/interests';
+import { resolveCurrentRecap } from '../lib/recap';
 import { getCachedRecap, recapCacheKey, setCachedRecap } from '../lib/recapCache';
 import { shareOrCopy } from '../lib/share';
 import { getLastRecap, saveLastRecap } from '../lib/storage';
@@ -100,17 +101,21 @@ export default function Story() {
 
       setLoading(true);
       try {
-        const data = dateParam
-          ? await api.getRecapByDate(token, dateParam)
-          : await api.getTodayRecap(token);
+        const { recap: data, isFallback } = await resolveCurrentRecap(token, { dateParam });
         if (reqId !== reqRef.current) return;
 
         setRecap(data);
         setUsedCache(false);
-        setCachedRecap(cacheKey, data);
         if (data?.cards?.length) {
+          // Do not cache a previous day's fallback under "today", so a new recap
+          // appears as soon as it is generated.
+          const cacheTarget = dateParam
+            ? cacheKey
+            : isFallback
+              ? recapCacheKey(data.date, language, user?.profile)
+              : cacheKey;
+          setCachedRecap(cacheTarget, data);
           saveLastRecap(data);
-          if (!dateParam && data.date !== todayIST()) saveLastRecap(data);
         }
       } catch (err) {
         if (reqId !== reqRef.current) return;
@@ -468,7 +473,7 @@ export default function Story() {
   if (loading && !recap) {
     return (
       <div className="app-bg flex min-h-[100dvh] flex-col">
-        <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-6 pt-4">
+        <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-6 pt-24">
           <div className="flex items-center gap-3">
             <div className="flex flex-1 gap-1.5" aria-hidden="true">
               {[0, 1, 2, 3].map((i) => (
@@ -488,7 +493,7 @@ export default function Story() {
 
   if (error) {
     return (
-      <div className="app-bg flex min-h-[100dvh] items-center justify-center px-4 py-10">
+      <div className="app-bg flex min-h-[100dvh] items-center justify-center px-4 pb-10 pt-24">
         <GlassCard className="w-full max-w-md p-7 text-center" role="alert">
           <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-danger/15 text-danger">
             <AlertTriangle className="h-7 w-7" aria-hidden="true" />
@@ -512,7 +517,7 @@ export default function Story() {
 
   if (!current) {
     return (
-      <div className="app-bg flex min-h-[100dvh] items-center justify-center px-4 py-10">
+      <div className="app-bg flex min-h-[100dvh] items-center justify-center px-4 pb-10 pt-24">
         <GlassCard className="w-full max-w-md p-7 text-center">
           <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/10 text-accent">
             <Inbox className="h-7 w-7" aria-hidden="true" />
@@ -542,7 +547,7 @@ export default function Story() {
 
   return (
     <div className="app-bg flex min-h-[100dvh] flex-col">
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-5 pt-4">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-5 pt-24">
         <div className="flex items-center gap-3">
           <div
             className="flex flex-1 items-center gap-1.5"

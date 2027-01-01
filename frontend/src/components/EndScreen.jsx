@@ -77,7 +77,7 @@ export default function EndScreen() {
   const storyLink = completedDate ? `/story?date=${encodeURIComponent(completedDate)}` : '/story';
 
   return (
-    <div className="app-bg flex min-h-[100dvh] items-center justify-center px-4 py-8">
+    <div className="app-bg flex min-h-[100dvh] items-center justify-center px-4 pb-8 pt-24">
       <div className="w-full max-w-md">
         <div className="relative">
           <div

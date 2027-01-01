@@ -72,8 +72,8 @@ function CardBody({ card, t, isFront = false }) {
 }
 
 // Fanned stack of up to 3 story cards. The whole stack is one keyboard-accessible
-// link that opens today's recap (same destination as the main pill button).
-export default function WrappedFanDeck({ cards, to }) {
+// link that opens the current/latest recap (same destination as the main pill button).
+export default function WrappedFanDeck({ cards, to, latest = false }) {
   const { t } = useApp();
   const visible = (cards || []).slice(0, 3);
   if (!visible.length) return null;
@@ -85,7 +85,9 @@ export default function WrappedFanDeck({ cards, to }) {
       <Link
         to={to}
         className="wrapped-deck-link"
-        aria-label={t('home_deck_aria', { headline: front.headline })}
+        aria-label={t(latest ? 'home_deck_aria_latest' : 'home_deck_aria', {
+          headline: front.headline,
+        })}
       >
         {backTwo && (
           <div aria-hidden="true" className="wrapped-deck-card wrapped-deck-back wrapped-deck-back--2 p-5">
@@ -108,7 +110,7 @@ export default function WrappedFanDeck({ cards, to }) {
               >
                 <Play className="h-4 w-4 fill-current" />
               </span>
-              {t('home_deck_tap')}
+              {t(latest ? 'home_deck_tap_latest' : 'home_deck_tap')}
             </span>
             <ChevronRight className="h-5 w-5 shrink-0 text-[#C9CEF0]" aria-hidden="true" />
           </div>

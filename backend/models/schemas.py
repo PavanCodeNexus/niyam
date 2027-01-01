@@ -100,6 +100,10 @@ class RecapToday(BaseModel):
     cards: List[CardInRecap]
 
 
+class ImportantNews(BaseModel):
+    cards: List[CardInRecap]
+
+
 class RecapSummary(BaseModel):
     id: str
     date: str

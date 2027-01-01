@@ -84,6 +84,7 @@ export const api = {
     }),
 
   // Cards
+  getImportantCards: (token) => request('/cards/important', { token }),
   getCard: (token, cardId) => request(`/cards/${encodeURIComponent(cardId)}`, { token }),
   reportCard: (token, cardId, reason) =>
     request(`/cards/${encodeURIComponent(cardId)}/report`, {

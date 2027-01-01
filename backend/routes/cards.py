@@ -1,12 +1,13 @@
 """
-Card routes: GET /cards/{id}, POST /cards/{id}/report
+Card routes: GET /cards/important, GET /cards/{id}, POST /cards/{id}/report
 Auth: Bearer device_token.
 """
 
 from fastapi import APIRouter, HTTPException, Depends, Header
 from typing import List, Optional
 
-from models.schemas import CardDetail, CardReport
+from models.schemas import CardDetail, CardReport, ImportantNews
+from routes.recaps import affects_for_user, today_ist
 from services.source_names import resolve_source_names
 from services.supabase_client import get_supabase_admin
 
@@ -16,6 +17,12 @@ CARD_DETAIL_EMBED = (
     "*, card_text(*), "
     "card_sources(item_id, items(id, url, title, source_id, affects_you_reason, affected_profiles)), "
     "card_history(*)"
+)
+
+IMPORTANT_LIMIT = 5
+IMPORTANT_CARD_EMBED = (
+    "*, card_text(language, headline, summary), "
+    "card_sources(item_id, items(id, url, source_id, affects_you_reason, affected_profiles, in_scope))"
 )
 
 
@@ -44,6 +51,105 @@ def _text_for(card: dict, language: str):
     if chosen is None:
         chosen = next((t for t in texts if t.get("language") == "en"), None)
     return chosen
+
+
+def important_cards_for_user(
+    supabase,
+    user_id: str,
+    today: Optional[str] = None,
+    limit: int = IMPORTANT_LIMIT,
+) -> dict:
+    """Published, in-scope extra cards not in today's recap, newest first.
+
+    Personalized to the user's saved interests. Rules are always eligible
+    (matching recap selection) and student alerts are auto-included only for
+    `profile = student`; alerts are never shown to other profiles.
+    """
+    today_str = today or today_ist()
+    user = first_row(
+        supabase.table("users").select("language, profile").eq("id", user_id).limit(1).execute()
+    ) or {}
+    language = user.get("language", "en")
+    user_profile = user.get("profile")
+
+    interest_rows = (
+        supabase.table("interests").select("name").eq("user_id", user_id).execute().data or []
+    )
+    selected_interests = {row["name"] for row in interest_rows if row.get("name")}
+    allowed_interests = {"rules", *selected_interests}
+    if user_profile == "student":
+        allowed_interests.add("alerts")
+
+    recap = first_row(
+        supabase.table("recaps").select("card_ids")
+        .eq("user_id", user_id).eq("date", today_str).limit(1).execute()
+    ) or {}
+    todays_card_ids = {str(cid) for cid in (recap.get("card_ids") or [])}
+
+    rows = (
+        supabase.table("cards").select(IMPORTANT_CARD_EMBED)
+        .eq("status", "published")
+        .in_("interest", sorted(allowed_interests))
+        .order("created_at", desc=True)
+        .limit(100).execute().data or []
+    )
+
+    eligible = []
+    for card in rows:
+        if str(card.get("id")) in todays_card_ids:
+            continue
+        if card.get("interest") == "alerts" and user_profile != "student":
+            continue
+        items = [
+            rel.get("items") or {}
+            for rel in (card.get("card_sources") or [])
+        ]
+        if any(item.get("in_scope") is False for item in items if item):
+            continue
+        eligible.append((card, items))
+        if len(eligible) >= limit:
+            break
+
+    linked_items = [item for _, items in eligible for item in items if item]
+    source_names = resolve_source_names(supabase, linked_items)
+
+    cards = []
+    for card, items in eligible:
+        text = _text_for(card, language)
+        source_list = []
+        reason = None
+        affected_profiles = set()
+        for item in items:
+            if not item:
+                continue
+            source_name = source_names.get(item.get("source_id")) or "Source"
+            source_list.append({"name": source_name, "url": item.get("url") or ""})
+            if reason is None and item.get("affects_you_reason"):
+                reason = item["affects_you_reason"]
+            affected_profiles.update(item.get("affected_profiles") or [])
+
+        cards.append({
+            "id": card["id"],
+            "interest": card.get("interest", "general"),
+            "region": card.get("region", "central"),
+            "stage": card["stage"],
+            "headline": text["headline"] if text else "",
+            "summary": text["summary"] if text else "",
+            "affects_you": affects_for_user(
+                card.get("affects", "maybe"), affected_profiles, user_profile
+            ),
+            "reason": reason,
+            "sources": source_list,
+        })
+
+    return {"cards": cards}
+
+
+@router.get("/cards/important", response_model=ImportantNews)
+async def get_important_cards(user_id: str = Depends(verify_token)):
+    """Read extra published cards below today's recap (no schema changes)."""
+    supabase = get_supabase_admin()
+    return important_cards_for_user(supabase, user_id)
 
 
 @router.get("/cards/{card_id}", response_model=CardDetail)

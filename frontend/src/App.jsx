@@ -12,6 +12,7 @@ import {
   clearLocalData,
 } from './lib/storage';
 
+import AppNavbar from './components/AppNavbar';
 import Onboarding from './components/Onboarding';
 import Home from './components/Home';
 import Story from './components/Story';
@@ -44,19 +45,30 @@ function ScrollToTop() {
 
 function AppRoutes() {
   const { user } = useApp();
+  const { pathname } = useLocation();
   const gate = (element) => (user ? element : <Navigate to="/onboarding" replace />);
+  const showNav =
+    Boolean(user) &&
+    (pathname === '/' ||
+      pathname === '/story' ||
+      pathname.startsWith('/story/') ||
+      pathname === '/end' ||
+      pathname === '/settings');
 
   return (
-    <Routes>
-      <Route path="/onboarding" element={user ? <Navigate to="/" replace /> : <Onboarding />} />
-      <Route path="/" element={gate(<Home />)} />
-      <Route path="/story" element={gate(<Story />)} />
-      <Route path="/story/:cardIndex" element={gate(<Story />)} />
-      <Route path="/detail/:cardId" element={gate(<Detail />)} />
-      <Route path="/end" element={gate(<EndScreen />)} />
-      <Route path="/settings" element={gate(<Settings />)} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      {showNav && <AppNavbar />}
+      <Routes>
+        <Route path="/onboarding" element={user ? <Navigate to="/" replace /> : <Onboarding />} />
+        <Route path="/" element={gate(<Home />)} />
+        <Route path="/story" element={gate(<Story />)} />
+        <Route path="/story/:cardIndex" element={gate(<Story />)} />
+        <Route path="/detail/:cardId" element={gate(<Detail />)} />
+        <Route path="/end" element={gate(<EndScreen />)} />
+        <Route path="/settings" element={gate(<Settings />)} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }
 

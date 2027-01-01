@@ -10,15 +10,16 @@ import {
   Inbox,
   Play,
   RefreshCw,
-  Settings as SettingsIcon,
 } from 'lucide-react';
 
 import { useApp } from '../App';
 import { api } from '../lib/api';
 import { formatDate, normalizeReadTime, todayIST } from '../lib/dates';
 import { getPushStatus } from '../lib/push';
+import { resolveCurrentRecap } from '../lib/recap';
 import { getLastRecap, saveLastRecap } from '../lib/storage';
 import OfflineBanner from './OfflineBanner';
+import ImportantNews from './home/ImportantNews';
 import WrappedFanDeck from './home/WrappedFanDeck';
 
 function ReadingTimeBox({ readingTime, t }) {
@@ -67,7 +68,7 @@ function PastRecaps({ items, language, t }) {
       </h2>
       <div className="wrapped-glass overflow-hidden">
         <ul className="divide-y divide-white/10">
-          {items.map((item) => {
+          {items.slice(0, 10).map((item) => {
             const readable = formatDate(item.date, language, {
               weekday: 'short',
               day: 'numeric',
@@ -113,6 +114,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [today, setToday] = useState(null);
   const [past, setPast] = useState([]);
+  const [important, setImportant] = useState([]);
   const [usedCache, setUsedCache] = useState(false);
   const [error, setError] = useState(false);
   const [pushReady, setPushReady] = useState(true);
@@ -127,12 +129,14 @@ export default function Home() {
     const cached = getLastRecap();
 
     if (!token) {
+      setImportant([]);
       setLoading(false);
       return;
     }
 
     // Offline: show the last saved recap straight away (if we have one).
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setImportant([]);
       if (cached?.cards?.length) {
         setToday(cached);
         setUsedCache(true);
@@ -145,18 +149,27 @@ export default function Home() {
     }
 
     try {
-      const [todayRes, listRes] = await Promise.all([
+      const [todayRes, listRes, importantRes] = await Promise.all([
         api.getTodayRecap(token),
-        api.listRecaps(token, 10).catch(() => null),
+        api.listRecaps(token, 30).catch(() => null),
+        api.getImportantCards(token).catch(() => null),
       ]);
+      const { recap: currentRecap } = await resolveCurrentRecap(token, {
+        today: todayRes,
+        summaries: Array.isArray(listRes) ? listRes : undefined,
+      });
       if (reqId !== requestRef.current) return;
 
-      setToday(todayRes);
+      setToday(currentRecap);
       setUsedCache(false);
       if (Array.isArray(listRes)) setPast(listRes);
-      if (todayRes?.cards?.length) saveLastRecap(todayRes);
+      const shownIds = new Set((currentRecap?.cards || []).map((card) => card.id));
+      const importantCards = Array.isArray(importantRes?.cards) ? importantRes.cards : [];
+      setImportant(importantCards.filter((card) => !shownIds.has(card.id)));
+      if (currentRecap?.cards?.length) saveLastRecap(currentRecap);
     } catch {
       if (reqId !== requestRef.current) return;
+      setImportant([]);
       if (cached?.cards?.length) {
         setToday(cached);
         setUsedCache(true);
@@ -194,15 +207,17 @@ export default function Home() {
   const cards = today?.cards || [];
   const hasCards = cards.length > 0;
   const showingCached = usedCache || (!online && hasCards);
+  const showingEarlierRecap = hasCards && Boolean(today?.date) && today.date !== todayStr;
 
   const todaySummary = useMemo(
     () => past.find((item) => item.date === (today?.date || todayStr)),
     [past, today, todayStr]
   );
   const completed = Boolean(todaySummary?.completed_at);
+  const shownRecapDate = hasCards ? today?.date || todayStr : todayStr;
   const pastRecaps = useMemo(
-    () => past.filter((item) => item.date !== todayStr && item.card_count > 0),
-    [past, todayStr]
+    () => past.filter((item) => item.date !== shownRecapDate && item.card_count > 0),
+    [past, shownRecapDate]
   );
 
   const safeTodayDate = today?.date || todayStr;
@@ -216,34 +231,9 @@ export default function Home() {
   const playTo = showingCached && today?.date ? `/story?date=${today.date}` : '/story';
 
   return (
-    <div className="wrapped-home min-h-[100dvh] px-4 pb-12 pt-4">
+    <div className="wrapped-home min-h-[100dvh] px-4 pb-12 pt-20">
       <div className="mx-auto w-full max-w-md">
-        <header className="wrapped-nav flex items-center justify-between gap-3 py-1.5 pl-3 pr-1.5">
-          <Link
-            to="/"
-            aria-label={t('app_name')}
-            className="flex min-h-[44px] items-center gap-2.5 rounded-full pr-2"
-          >
-            <span
-              aria-hidden="true"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#E6FF55] font-display text-base font-extrabold leading-none text-[#121214]"
-            >
-              {language === 'kn' ? 'ನಿ' : 'N'}
-            </span>
-            <span className="font-display text-lg font-bold tracking-tight text-white">
-              {t('app_name')}
-            </span>
-          </Link>
-          <Link
-            to="/settings"
-            aria-label={t('settings')}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10"
-          >
-            <SettingsIcon className="h-5 w-5" aria-hidden="true" />
-          </Link>
-        </header>
-
-        <main className="mt-7" aria-busy={loading}>
+        <main className="mt-5" aria-busy={loading}>
           {showingCached && hasCards && <OfflineBanner message={t('offline_banner')} />}
 
           <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-white">
@@ -305,7 +295,7 @@ export default function Home() {
           ) : hasCards ? (
             <>
               <div className="mt-6">
-                <WrappedFanDeck cards={cards} to={playTo} />
+                <WrappedFanDeck cards={cards} to={playTo} latest={showingEarlierRecap} />
               </div>
 
               <Link to={playTo} className="wrapped-pill-btn mt-2">
@@ -314,8 +304,16 @@ export default function Home() {
                 ) : (
                   <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                 )}
-                <span>{completed ? t('home_play_again') : t('home_play')}</span>
+                <span>
+                  {completed
+                    ? t('home_play_again')
+                    : showingEarlierRecap
+                      ? t('home_play_latest')
+                      : t('home_play')}
+                </span>
               </Link>
+
+              {!showingCached && <ImportantNews cards={important} />}
 
               <ReadingTimeBox readingTime={readingTime} t={t} />
               {!pushReady && <PushHint t={t} />}
@@ -332,6 +330,8 @@ export default function Home() {
                 </h2>
                 <p className="mt-2 text-base text-[#C9CEF0]">{t('home_no_news_sub')}</p>
               </div>
+
+              {!showingCached && <ImportantNews cards={important} />}
 
               <ReadingTimeBox readingTime={readingTime} t={t} />
               {!pushReady && <PushHint t={t} />}

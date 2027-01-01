@@ -352,14 +352,60 @@
     outline-offset: 3px;
   }
 
-  .wrapped-nav {
-    position: sticky;
-    top: 12px;
-    z-index: 40;
-    background: var(--w-ink);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 999px;
-    box-shadow: 0 14px 32px rgba(18, 18, 20, 0.28);
+  /* Persistent Liquid Glass Navbar (components/ui/liquid-glass-navbar.tsx)
+     across Home, Recap and Settings. Solid ink surface: never adds backdrop
+     blur (Home's blur budget is only past recaps) while keeping the WebGL
+     water active drop and CSS fallback. */
+  nav.nimbus-nav.niyam-liquid-nav,
+  nav.nimbus-nav.niyam-liquid-nav[data-tone="dark"] {
+    --n-tint: #121214;
+    --n-fg: #ffffff;
+    --n-fg-soft: #c9cef0;
+    --n-rim: rgba(255, 255, 255, 0.22);
+    font-family: inherit;
+  }
+
+  nav.nimbus-nav.niyam-liquid-nav .nimbus-glass {
+    background: linear-gradient(180deg, #1c1d26 0%, #121214 70%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.24),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+      0 14px 32px rgba(18, 18, 20, 0.28);
+  }
+
+  nav.nimbus-nav.niyam-liquid-nav[data-refract="on"] .nimbus-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  nav.nimbus-nav.niyam-liquid-nav .nimbus-item {
+    font-weight: 700;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    letter-spacing: 0;
+    color: var(--n-fg-soft);
+  }
+
+  nav.nimbus-nav.niyam-liquid-nav .nimbus-item:hover,
+  nav.nimbus-nav.niyam-liquid-nav .nimbus-item[aria-current="page"] {
+    color: var(--n-fg);
+  }
+
+  html[lang="kn"] nav.nimbus-nav.niyam-liquid-nav .nimbus-item {
+    line-height: 1.6;
+  }
+
+  nav.nimbus-nav.niyam-liquid-nav .nimbus-label {
+    white-space: nowrap;
+  }
+
+  /* With labels visible, keep the three items + brand inside max-w-md even in Kannada. */
+  @media (min-width: 521px) {
+    nav.nimbus-nav.niyam-liquid-nav .nimbus-item {
+      padding: 0 10px;
+    }
   }
 
   .wrapped-headline {

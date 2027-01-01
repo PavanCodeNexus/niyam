@@ -83,6 +83,21 @@ flowchart TD
 
 A unique key on (user, date) stops duplicate notifications. Expired push subscriptions (HTTP 404/410) are removed.
 
+## Recap availability
+Home and Story/Recap resolve the recap through `resolveCurrentRecap`
+(`frontend/src/lib/recap.js`). If today's recap has no published cards yet, the
+client falls back to the newest saved recap date that still hydrates published
+cards, so the last recap stays readable until a new one is generated. A fallback
+is cached under its own date key, never as "today", so the new recap replaces it
+as soon as it arrives.
+
+## Important news on Home
+`GET /api/v1/cards/important` returns up to 5 published, in-scope cards not in
+today's recap, newest first. Rules are always eligible, student alerts are
+included only for `profile = student`, and other topics match the user's saved
+interests (`backend/routes/cards.py`). The Home list is supplementary: if the
+request fails, the section stays hidden and the recap still loads.
+
 ## Data model
 | Table | Main fields |
 |---|---|

@@ -325,7 +325,7 @@ export default function Settings() {
     ) : null;
 
   return (
-    <div className="app-bg min-h-[100dvh] px-4 pb-12 pt-4">
+    <div className="app-bg min-h-[100dvh] px-4 pb-12 pt-24">
       <div className="mx-auto w-full max-w-md">
         <header className="flex items-center gap-2">
           <Link

@@ -73,23 +73,47 @@ cannot show through, and must not use `backdrop-filter`. Back fan cards,
 navbar, info boxes and buttons are solid (no blur).
 
 ## Home (Wrapped) components
-- **Floating pill navbar**: ink `#121214` pill, simple Niyam wordmark/mark,
-  settings button with a 44px+ target.
+- **Persistent liquid-glass pill navbar**: brand pill (lime mark + Niyam
+  wordmark) beside the Nimbus Liquid Navbar
+  (`components/ui/liquid-glass-navbar.tsx`) with Home, Recap and Settings,
+  mounted once in `AppNavbar` so it stays fixed across Home, Story/Recap, End
+  and Settings and the liquid active drop animates between tabs instead of
+  remounting. The active drop is drawn with a small WebGL water shader and
+  falls back to a CSS drop; it pauses off-screen and respects reduced motion.
+  The pill stays solid ink `#121214` with no `backdrop-filter` on every screen
+  so only past recaps uses blur on Home. Items are links with 44px+ targets,
+  white focus rings and `aria-current`; labels collapse to icon-only with
+  `aria-label` under 520px, and Left/Right arrow keys move between tabs.
+  The current recap stays available all day until a new recap is generated:
+  when today's recap is ready it is used, otherwise the latest saved recap
+  (newest date with published cards) is shown on Home and in Recap. Finishing
+  it does not remove access, and tapping Recap while already in the recap flow
+  (Story, a later card, or End) restarts the current recap from the first card.
 - **Huge bold headline**: one word in lime.
   - EN: "Your day, **wrapped.**"
   - KN: "ನಿಮ್ಮ ದಿನ, **ಸಂಕ್ಷಿಪ್ತವಾಗಿ.**"
-- **Fanned stack of 3 story cards**: built from the first 3 cards in today's
-  recap. Front card uses the opaque glass-look gradient; two solid tinted cards
-  fan out behind, and nothing from the back cards shows through the front.
-  Handles 1 or 2 cards without fake cards. The whole stack is a link (keyboard
-  accessible) that opens today's recap, same as the main button. Each card shows
+- **Fanned stack of 3 story cards**: built from the first 3 cards in the
+  current recap (today's, or the latest saved recap until a new one is
+  generated). Front card uses the opaque glass-look gradient; two solid tinted
+  cards fan out behind, and nothing from the back cards shows through the
+  front. Handles 1 or 2 cards without fake cards. The whole stack is a link
+  (keyboard accessible) that opens the current recap, same as the main button.
+  Each card shows
   an interest label; only rule cards also show a stage badge with text. The
   front card shows the publication name (`sources[].name`, not the article
   headline / item title) from the API, and shows "Affects you" only when the API
   returns `affects_you = "yes"` with a non-empty reason.
-- **Large lime pill CTA** with a soft bottom shadow, min-height 56px.
+- **Large lime pill CTA** with a soft bottom shadow, min-height 56px. The label
+  is "Play today's recap" for today's recap, "Play latest recap" when showing
+  an earlier saved recap, and "Play again" after completion.
 - **Ink info box** `#121214`: reading time + Change pill; amber notification
   hint with a settings link when push is off.
+- **Important news**: solid ink list (no blur) directly below the recap CTA and
+  above reading time. Shows up to 5 extra published cards not in today's recap,
+  newest first; Home also hides any card already in a displayed earlier recap.
+  Rule rows show the stage badge; every row shows its interest
+  label (alerts use the amber label), headline and source name; each row is a
+  44px+ link to the Detail screen.
 - **Past recaps**: glass list, 64px rows, mint check for completed recaps.
 - **States**: loading skeleton, no-news, error + lime retry, completed chip and
   offline banner all use the wrapped theme.
@@ -136,7 +160,7 @@ A thin line on each rule card showing **Reported > Announced > Proposed > Passed
 | Screen | Content |
 |---|---|
 | Onboarding | Language, interests (chips), profile, time; one step per screen |
-| Home | Wrapped headline, fanned 3-card deck (tappable, source name and conditional "Affects you" on front), "Play today's recap" pill, reading time, past recaps |
+| Home | Wrapped headline, fanned 3-card deck (tappable, source name and conditional "Affects you" on front), recap pill, important news list, reading time, past recaps |
 | Story | Progress bars, stage badge (rule cards only), headline, "affects you" line, source |
 | Detail | Summary, what to do, rule track (rule cards only), sources, report a mistake |
 | End | "You're updated", streak, share |
